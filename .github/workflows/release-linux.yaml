@@ -1,0 +1,164 @@
+name: Linux release
+
+permissions:
+  contents: read
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-linux:
+    name: Build and validate Linux ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, i386]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Initialize PE loader submodules
+        run: |
+          git submodule update --init loadlibrary
+          git -C loadlibrary submodule update --init intercept/subhook
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            cabextract \
+            cmake \
+            curl \
+            ffmpeg \
+            file \
+            g++-multilib \
+            gcc-multilib \
+            git \
+            lib32stdc++6 \
+            libc6-i386 \
+            ninja-build \
+            p7zip-full \
+            zstd
+
+      - name: Build Linux binaries
+        run: ./test/build-linux-coreaudio.sh "${{ matrix.arch }}" build
+
+      - name: Download pinned CoreAudio runtime
+        run: ./test/download-coreaudio-runtime.sh "${{ matrix.arch }}" runtime
+
+      - name: Run real encoder smoke tests
+        run: ./test/smoke-coreaudio.sh build/qaac build/refalac build/coreaudio-probe runtime smoke-work
+
+      - name: Package Linux binaries
+        run: ./test/package-linux-release.sh "${{ matrix.arch }}" build "$GITHUB_REF_NAME" dist
+
+      - name: Upload binary package
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish GitHub release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: build-linux
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Require an annotated tag
+        run: |
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF_NAME" =~ ^[A-Za-z0-9._+-]+$ ]]; then
+            echo "unsupported release tag name: $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          object_type=$(git cat-file -t "refs/tags/$GITHUB_REF_NAME")
+          if [[ "$object_type" != tag ]]; then
+            echo "release tags must be annotated tag objects, not $object_type" >&2
+            exit 1
+          fi
+
+      - name: Initialize PE loader submodules
+        run: |
+          git submodule update --init loadlibrary
+          git -C loadlibrary submodule update --init --recursive
+
+      - name: Download binary packages
+        uses: actions/download-artifact@v7
+        with:
+          pattern: linux-*
+          path: dist
+          merge-multiple: true
+
+      - name: Validate binary packages
+        run: |
+          set -euo pipefail
+          for arch in x86_64 i386; do
+            archive="dist/qaac-linux-${GITHUB_REF_NAME}-linux-${arch}.tar.gz"
+            test -f "$archive"
+            entries=$(tar -tzf "$archive")
+            grep -q "/bin/qaac$" <<<"$entries"
+            grep -q "/bin/refalac$" <<<"$entries"
+            grep -q "/bin/coreaudio-probe$" <<<"$entries"
+            grep -q '/NOTICE.txt$' <<<"$entries"
+          done
+
+      - name: Package complete corresponding source
+        run: ./test/package-source-release.sh "$GITHUB_REF_NAME" dist
+
+      - name: Generate checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -- *.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<EOF
+          ## qaac-linux ${GITHUB_REF_NAME}
+
+          Native Linux x86 builds of qaac, refalac, and coreaudio-probe.
+
+          ### Assets
+
+          - \`qaac-linux-${GITHUB_REF_NAME}-linux-x86_64.tar.gz\`: 64-bit x86 Linux binaries
+          - \`qaac-linux-${GITHUB_REF_NAME}-linux-i386.tar.gz\`: 32-bit x86 Linux binaries
+          - \`qaac-linux-${GITHUB_REF_NAME}-source.tar.gz\`: corresponding source, including the loadlibrary submodule
+          - \`SHA256SUMS\`: SHA-256 checksums for the release archives
+
+          The binary packages do not contain Apple's proprietary CoreAudio DLLs or
+          the Microsoft runtime DLLs. qaac requires those runtime files at runtime;
+          obtain them separately as described in the included README.md. refalac
+          does not require the CoreAudio runtime.
+
+          Both binary archives are built and smoke-tested on Ubuntu 24.04 with real
+          AAC-LC, HE-AAC, and ALAC encodes before publication. The 32-bit package
+          requires a host capable of running i386 Linux executables.
+          EOF
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/*.tar.gz \
+            dist/SHA256SUMS \
+            --verify-tag \
+            --title "qaac-linux $GITHUB_REF_NAME" \
+            --notes-file release-notes.md

@@ -2,7 +2,9 @@ All files are distributed as Public Domain, except for the followings:
 
 Files under ALAC, include/ALAC*.h:
 These are part of Apple Lossless Audio Codec Project distribution
-(http://alac.macosforge.org/). Slightly modified.
+(http://alac.macosforge.org/), Copyright (c) 2011 Apple Inc., slightly
+modified. They are distributed under the Apache License, Version 2.0.
+See ALAC/LICENSE for the complete license text.
 
 Files under taglib:
 These are part of TagLib (https://github.com/taglib/taglib/),
@@ -67,3 +69,8 @@ Files under mmtisobmff:
 These are part of the Fraunhofer FDK MPEG-H Software's ISOBMFF library
 (mmtisobmff), Copyright (c) 2016-2023 Fraunhofer-Gesellschaft, distributed
 under the Fraunhofer FDK MPEG-H Software License.
+
+Files under loadlibrary:
+These are part of loadlibrary (https://github.com/taviso/loadlibrary),
+distributed under the GNU General Public License version 2. See
+loadlibrary/LICENSE for the complete license text.

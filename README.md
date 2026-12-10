@@ -229,6 +229,44 @@ Validation and current limitations:
 - More exotic input formats, DSP combinations, metadata encodings and playback
   need additional testing.
 
+#### Branch layout, CI, and releases
+
+`unix-coreaudio` is this fork's default branch and contains the native Linux
+CoreAudio compatibility work. `master` is intended to track upstream
+`nu774/qaac` and should remain free of fork-specific commits so upstream
+changes can continue to be merged or rebased cleanly.
+
+The `Linux CoreAudio CI` workflow builds both x86-64 and i386 binaries,
+downloads pinned CoreAudio runtime artifacts, and runs real encoder smoke
+tests covering AAC-LC, HE-AAC, ALAC, decoding, `qaac --check` and
+`coreaudio-probe`. The proprietary runtime DLLs are only transient CI inputs;
+they are never uploaded as artifacts or included in releases.
+
+Annotated tags matching `v*` trigger the `Linux release` workflow. The release
+workflow repeats the architecture-specific builds and smoke tests, then
+publishes:
+
+- a Linux x86-64 binary tarball
+- a Linux i386 binary tarball
+- a complete corresponding source tarball, including the `loadlibrary`
+  submodule content needed by the binary build
+- a `SHA256SUMS` file
+
+The binary tarballs contain `qaac`, `refalac`, `coreaudio-probe`, license
+files and runtime instructions. They do not contain the proprietary Apple or
+Microsoft runtime DLLs. To keep the release binaries usable on minimal systems,
+the CI build disables the optional ALSA playback backend; build manually
+without `CMAKE_DISABLE_FIND_PACKAGE_ALSA` if `--play` output is needed.
+A suitable tag name for the first Linux CoreAudio release based on qaac 3.07 is
+`v3.07-coreaudio.1`; increment the suffix for subsequent fork-specific releases
+at the same upstream version. Create and push a release tag like this:
+
+```
+git switch unix-coreaudio
+git tag -a v3.07-coreaudio.1 -m 'qaac-linux 3.07 CoreAudio release 1'
+git push origin v3.07-coreaudio.1
+```
+
 ### macOS
 
 Needs the Xcode Command Line Tools (`clang`; also provides the SDK and

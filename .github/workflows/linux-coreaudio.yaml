@@ -1,0 +1,80 @@
+name: Linux CoreAudio CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [unix-coreaudio]
+  pull_request:
+    branches: [unix-coreaudio]
+  workflow_dispatch:
+
+concurrency:
+  group: linux-coreaudio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Linux ${{ matrix.arch }} CoreAudio tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, i386]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Initialize PE loader submodules
+        run: |
+          git submodule update --init loadlibrary
+          git -C loadlibrary submodule update --init intercept/subhook
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            cabextract \
+            cmake \
+            curl \
+            ffmpeg \
+            file \
+            g++-multilib \
+            gcc-multilib \
+            git \
+            lib32stdc++6 \
+            libc6-i386 \
+            ninja-build \
+            p7zip-full \
+            shellcheck \
+            zstd
+
+      - name: Validate helper scripts
+        run: |
+          bash -n test/*.sh
+          shellcheck -x test/*.sh
+
+      - name: Build Linux binaries
+        run: ./test/build-linux-coreaudio.sh "${{ matrix.arch }}" build
+
+      - name: Download pinned CoreAudio runtime
+        run: ./test/download-coreaudio-runtime.sh "${{ matrix.arch }}" runtime
+
+      - name: Run real encoder smoke tests
+        run: ./test/smoke-coreaudio.sh build/qaac build/refalac build/coreaudio-probe runtime smoke-work
+
+      - name: Package Linux binary release
+        run: ./test/package-linux-release.sh "${{ matrix.arch }}" build ci-test dist
+
+      - name: Initialize recursive source submodules
+        if: matrix.arch == 'x86_64'
+        run: git -C loadlibrary submodule update --init --recursive
+
+      - name: Package corresponding source release
+        if: matrix.arch == 'x86_64'
+        run: ./test/package-source-release.sh ci-test dist
