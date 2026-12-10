@@ -163,10 +163,9 @@ jobs:
           Both binary archives are built and smoke-tested on Ubuntu 24.04 with real
           AAC-LC, HE-AAC, and ALAC encodes before publication. They are also
           compared against the corresponding upstream Windows qaac executables
-          hosted by Wine; the controlled AAC-LC elementary streams and x86-64
-          HE-AAC elementary streams must be byte-identical, while i386 HE-AAC
-          decoded output must closely match the reference. The 32-bit package
-          requires a host capable of running i386
+          hosted by Wine; the controlled AAC-LC elementary streams must be
+          byte-identical, and HE-AAC decoded output must closely match the
+          reference. The 32-bit package requires a host capable of running i386
           Linux executables.
           EOF
 

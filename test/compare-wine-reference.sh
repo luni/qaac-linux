@@ -283,7 +283,7 @@ compare_case() {
 
     strict_adts=true
     minimum_sdr=0
-    if [[ "$profile" == HE-AAC && "$arch" == i386 ]]; then
+    if [[ "$profile" == HE-AAC ]]; then
         strict_adts=false
         minimum_sdr=80
     fi

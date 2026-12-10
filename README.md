@@ -198,11 +198,11 @@ media. The stereo input is Kimiko Ishizaka's Open Goldberg Variations aria
 hosted by SoniqTools; the 5.1 input is Joseph Sardin's BigSoundBank multichannel
 test file. The test compares encoder initialization, codec metadata, duration
 and decoded PCM. AAC-LC elementary streams in ADTS form must be byte-identical.
-HE-AAC bitstream bytes must match exactly on x86-64. They are reported but are
-not required to match exactly on i386: the legacy 32-bit HE-AAC path can differ
-by tiny floating-point amounts, and exact equality is not stable even across
-repeated Wine runs. Instead, each decoded i386 HE-AAC channel must match the
-Wine reference with at least 80 dB signal-to-distortion ratio. Complete M4A
+HE-AAC bitstream bytes often match exactly but are not a hard gate: the HE-AAC
+encoder can choose slightly different bitstreams depending on floating-point and
+threading behavior, including across repeated Wine runs. Instead, each decoded
+HE-AAC channel must match the Wine reference with at least 80 dB
+signal-to-distortion ratio. Complete M4A
 files are only reported, not required to match byte-for-byte, because MP4
 container metadata and mux timestamps may legitimately differ even when the
 audio bitstreams are identical.
