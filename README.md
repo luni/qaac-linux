@@ -234,7 +234,9 @@ Validation and current limitations:
 `unix-coreaudio` is this fork's default branch and contains the native Linux
 CoreAudio compatibility work. `master` is intended to track upstream
 `nu774/qaac` and should remain free of fork-specific commits so upstream
-changes can continue to be merged or rebased cleanly.
+changes can continue to be merged or rebased cleanly. Windows and macOS support
+remains upstream's responsibility; the inherited multi-platform workflow is
+manual-only on this branch.
 
 The `Linux CoreAudio CI` workflow builds both x86-64 and i386 binaries,
 downloads pinned CoreAudio runtime artifacts, and runs real encoder smoke
