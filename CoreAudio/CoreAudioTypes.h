@@ -39,6 +39,13 @@ struct AudioStreamBasicDescription
 };
 typedef struct AudioStreamBasicDescription  AudioStreamBasicDescription;
 
+#if defined(__cplusplus)
+static_assert(sizeof(AudioStreamBasicDescription) == 40,
+              "unexpected AudioStreamBasicDescription size");
+static_assert(alignof(AudioStreamBasicDescription) == 8,
+              "unexpected AudioStreamBasicDescription alignment");
+#endif
+
 enum
 {
     kAudioFormatFlagIsFloat                     = (1L << 0),
@@ -72,6 +79,13 @@ struct  AudioStreamPacketDescription
     UInt32  mDataByteSize;
 };
 typedef struct AudioStreamPacketDescription AudioStreamPacketDescription;
+
+#if defined(__cplusplus)
+static_assert(sizeof(AudioStreamPacketDescription) == 16,
+              "unexpected AudioStreamPacketDescription size");
+static_assert(alignof(AudioStreamPacketDescription) == 8,
+              "unexpected AudioStreamPacketDescription alignment");
+#endif
 
 typedef UInt32 AudioChannelLabel;
 typedef UInt32 AudioChannelLayoutTag;

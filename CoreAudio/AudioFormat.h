@@ -58,6 +58,13 @@ struct AudioFormatListItem
 };
 typedef struct AudioFormatListItem AudioFormatListItem;
 
+#if defined(__cplusplus)
+static_assert(sizeof(AudioFormatListItem) == 48,
+              "unexpected AudioFormatListItem size");
+static_assert(alignof(AudioFormatListItem) == 8,
+              "unexpected AudioFormatListItem alignment");
+#endif
+
 OSStatus AudioFormatGetProperty (
    AudioFormatPropertyID inPropertyID,
    UInt32                inSpecifierSize,

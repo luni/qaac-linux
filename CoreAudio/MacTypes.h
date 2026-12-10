@@ -7,10 +7,16 @@ typedef unsigned short     UInt16;
 typedef signed short       SInt16;
 typedef unsigned int       UInt32;
 typedef signed int         SInt32;
-typedef signed long long   SInt64;
-typedef unsigned long long UInt64;
+#if defined(_MSC_VER)
+#define COREAUDIO_ABI_ALIGN8
+#else
+#define COREAUDIO_ABI_ALIGN8 __attribute__((aligned(8)))
+#endif
+
+typedef signed long long   SInt64 COREAUDIO_ABI_ALIGN8;
+typedef unsigned long long UInt64 COREAUDIO_ABI_ALIGN8;
 typedef float              Float32;
-typedef double             Float64;
+typedef double             Float64 COREAUDIO_ABI_ALIGN8;
 
 typedef unsigned int       FourCharCode;
 typedef SInt32             OSStatus;
