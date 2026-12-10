@@ -16,7 +16,7 @@ jobs:
       CXX: ${{ matrix.compiler.cxx }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Visual Studio developer command prompt
         uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -40,7 +40,7 @@ jobs:
       CXX: "${{ matrix.compiler.cxx }} --target=${{ matrix.arch.long }}-pc-windows-msvc"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Visual Studio developer command prompt
         uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -56,7 +56,7 @@ jobs:
       CXX: g++
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Configure
         run: cmake -B build -G Ninja .
       - name: Build
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: install libs
         run: sudo apt-get install libasound2-dev
       - name: Configure
@@ -83,7 +83,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: install libs
         run: brew install flac libsndfile opus wavpack libsoxr ffmpeg
       - name: Configure
@@ -104,7 +104,7 @@ jobs:
           ffprobe -hide_banner /tmp/smoke_aac.m4a
       - name: Set up Python
         if: matrix.arch == 'arm64'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - name: Install regression test deps
@@ -161,7 +161,7 @@ jobs:
             done
           done
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qaac-macos-${{ matrix.arch }}
           path: |
@@ -181,7 +181,7 @@ jobs:
       LLVM_MINGW_VERSION: "20260616"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install llvm-mingw
         run: |
           dir="llvm-mingw-${LLVM_MINGW_VERSION}-ucrt-ubuntu-22.04-x86_64"
