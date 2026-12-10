@@ -74,6 +74,9 @@
 #include "CoreAudioPaddedEncoder.h"
 #include "CoreAudioResampler.h"
 #endif
+#ifdef QAAC_UNIX_COREAUDIO
+#include "unix/CoreAudioUnix.h"
+#endif
 #include <csignal>
 #ifdef _WIN32
 #include <crtdbg.h>
@@ -1675,7 +1678,16 @@ static int app_main(int argc, char **argv)
             setup_aach_codec(hDll);
             FreeLibrary(hDll);
         }
-#else
+#elif defined(QAAC_UNIX_COREAUDIO)
+        {
+            std::string error;
+            if (!coreaudio_unix::initialize(nullptr, &error))
+                throw std::runtime_error(error);
+            encoder_name = strutil::format("%s, CoreAudioToolbox %s",
+                                           encoder_name.c_str(),
+                                           coreaudio_unix::toolbox_version().c_str());
+        }
+#elif defined(__APPLE__)
         encoder_name = strutil::format("%s, macOS AudioToolbox %s",
                                        encoder_name.c_str(),
                                        get_macos_version().c_str());

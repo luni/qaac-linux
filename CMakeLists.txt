@@ -10,6 +10,8 @@ endif()
 
 project(qaac LANGUAGES C CXX)
 
+option(QAAC_UNIX_COREAUDIO "Build qaac on Linux using the CoreAudio DLL bridge" OFF)
+
 set(CMAKE_CXX_STANDARD 11)
 
 if(WIN32)
@@ -547,9 +549,55 @@ target_link_libraries(common PUBLIC taglib uchardet ogg mmtisobmff)
 target_link_libraries(common PUBLIC libsoundio)
 
 # ---------------------------------------------------------------------------
+# Win32 PE compatibility layer for the Apple CoreAudio runtime
+# ---------------------------------------------------------------------------
+if(QAAC_UNIX_COREAUDIO)
+    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+        message(FATAL_ERROR "QAAC_UNIX_COREAUDIO currently requires a 32-bit build (use -m32)")
+    endif()
+
+    file(GLOB PELOADER_CORE CONFIGURE_DEPENDS
+        loadlibrary/peloader/*.c
+        loadlibrary/peloader/winapi/*.c
+    )
+    list(REMOVE_ITEM PELOADER_CORE
+        ${CMAKE_CURRENT_SOURCE_DIR}/loadlibrary/peloader/winapi/Exception_x64.c
+    )
+    add_library(coreaudio_peloader OBJECT
+        ${PELOADER_CORE}
+        loadlibrary/log/log.c
+    )
+    target_include_directories(coreaudio_peloader PRIVATE
+        loadlibrary
+        loadlibrary/include
+        loadlibrary/intercept/include
+        loadlibrary/log
+        loadlibrary/peloader
+    )
+    target_compile_definitions(coreaudio_peloader PRIVATE _GNU_SOURCE)
+    target_compile_options(coreaudio_peloader PRIVATE
+        -m32
+        -fshort-wchar
+        -fno-omit-frame-pointer
+        -mstackrealign
+        -maccumulate-outgoing-args
+        -Wno-multichar
+    )
+
+    add_executable(coreaudio-probe
+        unix/coreaudio_probe.cpp
+        unix/PELoader.c
+        $<TARGET_OBJECTS:coreaudio_peloader>
+    )
+    target_include_directories(coreaudio-probe PRIVATE . loadlibrary loadlibrary/include)
+    target_compile_options(coreaudio-probe PRIVATE -m32 -mstackrealign)
+    target_link_libraries(coreaudio-probe PRIVATE dl m)
+endif()
+
+# ---------------------------------------------------------------------------
 # qaac
 # ---------------------------------------------------------------------------
-if(WIN32 OR APPLE)
+if(WIN32 OR APPLE OR QAAC_UNIX_COREAUDIO)
 add_executable(qaac
     input/CAFSource.cpp
     input/CoreAudioPacketDecoder.cpp
@@ -586,6 +634,13 @@ if(NOT APPLE)
     target_include_directories(qaac PRIVATE CoreAudio)
 endif()
 target_compile_definitions(qaac PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE QAAC)
+if(QAAC_UNIX_COREAUDIO)
+    target_compile_definitions(qaac PRIVATE QAAC_UNIX_COREAUDIO)
+    target_sources(qaac PRIVATE
+        unix/CoreAudioBridge.cpp
+        $<TARGET_OBJECTS:coreaudio_peloader>
+    )
+endif()
 if(MSVC)
     target_compile_options(qaac PRIVATE /wd4018 /wd4091 /wd4244 /wd4267 /wd4838)
 endif()
@@ -654,7 +709,7 @@ elseif(WIN32)
         target_link_options(qaac PRIVATE -Wl,wsetargv.obj)
     endif()
 endif()
-endif() # WIN32 (qaac)
+endif() # qaac platform gate
 
 # ---------------------------------------------------------------------------
 # refalac
