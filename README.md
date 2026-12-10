@@ -1,123 +1,71 @@
-# qaac - CLI QuickTime AAC/ALAC encoder
+# qaac-linux
 
-## Notice(2024-12-21)
+Native Linux builds of [qaac](https://github.com/nu774/qaac), the command-line
+AAC/ALAC encoder frontend, using Apple's Windows CoreAudio runtime without Wine.
 
-It turned out that CoreAudioToolbox 7.9.8.x or greater (upto 7.10.9.0, the latest version at the moment) can produce glitches on the encoded result.  
-The issue is only found on AAC **CBR** mode.
+This repository is an experimental Linux-focused fork of upstream
+[`nu774/qaac`](https://github.com/nu774/qaac). It builds `qaac`, `refalac` and
+`coreaudio-probe` as normal Linux executables. At runtime, `qaac` loads Apple's
+proprietary Windows `CoreAudioToolbox.dll` dependency closure through the
+bundled PE-loader compatibility layer derived from
+[`taviso/loadlibrary`](https://github.com/taviso/loadlibrary). The DLL machine
+code executes natively on the x86 CPU; no Wine process, Wine library, Windows
+emulator or CPU emulator is involved.
 
-CoreAudioToolbox 7.9.7.x is OK, but you need very old iTunes installer for that version (it's released on 2012).
+The earlier [`milahu/qaac-unix`](https://github.com/milahu/qaac-unix) experiment
+explored the same general idea. This repository is a fresh port of that concept
+onto current upstream qaac.
 
-cf. https://hydrogenaud.io/index.php/topic,85135.msg1056191.html#msg1056191
+Windows and macOS are outside the scope of this fork. Use upstream
+[`nu774/qaac`](https://github.com/nu774/qaac) there, where native CoreAudio or
+Windows system facilities are already available.
 
+## Current status
 
-## How to build
+- Based on upstream qaac 3.07.
+- Supports x86-64 Linux with the modern 64-bit Apple CoreAudio runtime.
+- Supports i386 Linux with the legacy 32-bit Apple CoreAudio runtime.
+- Builds and tests `qaac`, `refalac` and `coreaudio-probe`.
+- The first public release is `v3.07-coreaudio.1`:
+  <https://github.com/luni/qaac-linux/releases/tag/v3.07-coreaudio.1>
 
-qaac/refalac are built with [CMake](https://cmake.org/) (`CMakeLists.txt` at
-the repository root). The basic invocation is always the same:
-```
-cmake -B build -G Ninja .
-cmake --build build
-```
-(drop `-G Ninja` to use the default generator instead -- e.g. `make` on
-Linux/macOS, or a Visual Studio solution on Windows -- or pass `-G "Unix
-Makefiles"` explicitly if you prefer `make` over `ninja`.)
+The validated encode/decode paths cover AAC-LC, HE-AAC, ALAC, stereo and 48 kHz
+5.1 WAV input, piped input, ADTS output, M4A retranscoding/decoding, MP3 input,
+`--threading`, multiple input files and trim/seek operations. The tested Apple
+component reports CoreAudioToolbox 7.10.9.0.
 
-### Windows
+This is still a compatibility layer, not a complete Windows runtime. Less
+common input formats, metadata combinations, DSP paths, playback and error
+paths may encounter unimplemented Win32 or CoreFoundation functionality.
 
-qaac needs the platform SDK (for the Win32 API) either way, so on Windows
-you always build from a **Visual Studio Developer Command Prompt** (or a
-shell that has run `vcvarsall.bat`/`Import-VisualStudioVars`), except when
-using MinGW-w64. Several toolchains are known to work; pick whichever you
-already have installed:
+## Releases
 
-- **MSVC (`cl`)**, from a Developer Command Prompt:
-  ```
-  cmake -B build -G Ninja .
-  cmake --build build
-  ```
-  Or, from Visual Studio 2017 or later: use "Open > Folder..." on this
-  repository; Visual Studio's built-in CMake support will configure it and
-  you can build/debug directly from the IDE.
-- **clang-cl**, from a Developer Command Prompt:
-  ```
-  cmake -B build -G Ninja -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl .
-  cmake --build build
-  ```
-- **clang** targeting the MSVC ABI, from a Developer Command Prompt:
-  ```
-  cmake -B build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ ^
-      -DCMAKE_C_COMPILER_TARGET=x86_64-pc-windows-msvc -DCMAKE_CXX_COMPILER_TARGET=x86_64-pc-windows-msvc .
-  cmake --build build
-  ```
-  (use `i686-pc-windows-msvc` for a 32-bit build)
-- **MinGW-w64 GCC** (e.g. from MSYS2), no Developer Command Prompt needed:
-  ```
-  cmake -B build -G Ninja .
-  cmake --build build
-  ```
-  Both the UCRT (MSYS2's UCRT64 environment) and the legacy MSVCRT (MINGW64
-  environment) runtime variants build and work.
-- **Cross-compiling from Linux with mingw-w64** (e.g.
-  [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), or a distro's
-  `mingw-w64-gcc`):
-  ```
-  cmake -B build -G Ninja -DCMAKE_SYSTEM_NAME=Windows \
-      -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ .
-  cmake --build build
-  ```
+Release archives are published on the
+[releases page](https://github.com/luni/qaac-linux/releases):
 
-### Linux
+- `linux-x86_64`: recommended 64-bit Linux build
+- `linux-i386`: legacy 32-bit Linux build
+- `source`: complete corresponding source, including the `loadlibrary`
+  submodule content
+- `SHA256SUMS`: checksums for the archives
 
-Ordinary upstream Linux builds only provide `refalac`. This branch additionally
-has an experimental native `qaac` build (`QAAC_UNIX_COREAUDIO`) which loads
-Apple's Windows CoreAudio DLL dependency closure through the bundled PE-loader
-compatibility layer. Both the legacy 32-bit Apple runtime and the newer 64-bit
-Apple runtime are supported on x86 Linux. The DLL code executes natively; no
-Wine process, Wine library or CPU emulation is involved. The Apple and
-Microsoft runtime DLLs are proprietary and are not part of this repository.
+The binary archives contain `qaac`, `refalac`, `coreaudio-probe`, license texts
+and this README. They do **not** contain Apple's or Microsoft's proprietary
+runtime DLLs. `qaac` cannot encode AAC until those runtime files are supplied
+separately. `refalac` does not use CoreAudio and works without them.
 
-A reproducible Ubuntu 24.04 build image is provided by the root `Dockerfile`.
-It contains the normal x86-64 compiler as well as the multilib packages needed
-for the legacy 32-bit build:
+Release binaries are built with the optional ALSA playback backend disabled so
+they remain usable on minimal systems. Encoding is unaffected. Build locally
+without `CMAKE_DISABLE_FIND_PACKAGE_ALSA` if `--play` output is needed.
 
-```
-docker build -t qaac-linux-build .
-```
+## CoreAudio runtime files
 
-For the recommended 64-bit build:
+The Apple and Microsoft DLLs are proprietary and are not distributed by this
+repository. The executable architecture and DLL architecture must match.
 
-```
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src qaac-linux-build \
-    sh -c 'cmake -S /src -B /src/build64 -G Ninja \
-        -DCMAKE_BUILD_TYPE=RelWithDebInfo -DQAAC_UNIX_COREAUDIO=ON && \
-        cmake --build /src/build64 --target qaac coreaudio-probe'
-```
+For a 64-bit build, the runtime directory must contain:
 
-For the legacy 32-bit build:
-
-```
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src qaac-linux-build \
-    sh -c 'cmake -S /src -B /src/build32 -G Ninja \
-        -DCMAKE_BUILD_TYPE=RelWithDebInfo -DQAAC_UNIX_COREAUDIO=ON \
-        -DCMAKE_C_FLAGS="-m32 -msse2 -mstackrealign" \
-        -DCMAKE_CXX_FLAGS="-m32 -msse2 -mstackrealign" \
-        -DCMAKE_EXE_LINKER_FLAGS="-m32" && \
-        cmake --build /src/build32 --target qaac coreaudio-probe'
-```
-
-The same CMake invocations also work outside Docker on a host with the
-corresponding development packages installed. On Debian/Ubuntu the important
-build packages are `gcc-multilib`, `g++-multilib`, `cmake` and `ninja-build`.
-Running a 32-bit binary directly also needs the 32-bit `libstdc++6:i386`,
-`libgcc-s1:i386` and `libc6:i386` runtime libraries.
-
-#### 64-bit CoreAudio runtime
-
-The validated x64 runtime is the Apple payload distributed by current QTFiles
-releases (tested with the v12.13.9.1 assets), the matching Visual C++ runtime
-and the full ICU data DLL. Place these files in one directory:
-
-```
+```text
 ucrtbase.dll
 vcruntime140.dll
 vcruntime140_1.dll
@@ -132,27 +80,9 @@ CoreFoundation.dll
 CoreAudioToolbox.dll
 ```
 
-Notes on assembling that directory:
+For a 32-bit build, it must contain:
 
-- `QTfiles64.7z` contains the Apple DLLs. Its `icudt62.dll` is only a small
-  placeholder; replace it with the decompressed content of
-  `QTfiles64-icudt62.dll.zst` (about 27 MiB uncompressed), for example with
-  `zstd -d -c QTfiles64-icudt62.dll.zst > QTfiles64/icudt62.dll`. Correct ICU
-  data is required for full CoreFoundation string, locale and collation
-  behavior.
-- `QTfiles64-MSVC.7z` contains the Microsoft `vcruntime140*` and `msvcp140*`
-  files. Current archives do not contain `ucrtbase.dll`; copy that file from a
-  legally obtained Windows 10/11 or Microsoft UCRT installation.
-- The other `msvcp140_*`, `concrt140` and `vccorlib140` files are not needed
-  by the validated CoreAudio dependency closure.
-- A DTS2AAC runtime cache can be used only when it contains this full
-  closure; older DTS2AAC bootstrap versions staged only `QTfiles64.7z`.
-
-#### Legacy 32-bit CoreAudio runtime
-
-A 32-bit build instead needs Apple's older 32-bit dependency set:
-
-```
+```text
 msvcr100.dll
 msvcp100.dll
 icudt55.dll
@@ -165,121 +95,142 @@ CoreFoundation.dll
 CoreAudioToolbox.dll
 ```
 
-#### Runtime discovery and diagnostics
+A pinned test/runtime assembly helper is included for convenience:
 
-At runtime the bridge searches an explicit directory passed to the probe,
-`QAAC_COREAUDIO_DIR`, `~/.wine/drive_c/qaac`, `/usr/local/lib/qaac` and
-`/opt/qaac`, in that order. A directory may either contain the DLLs directly or
-contain a nested `QTfiles64`/`QTfiles` directory. The `~/.wine` path is only a
-convenient storage location for compatibility with existing qaac installations;
-no Wine process, library or prefix mechanism is used.
-
-The executable architecture and the `CoreAudioToolbox.dll` architecture must
-match. The bridge reports an explicit error if, for example, a 64-bit `qaac` is
-pointed at the legacy 32-bit DLLs.
-
-Typical use:
-
-```
-export QAAC_COREAUDIO_DIR=/path/to/coreaudio-dlls
-./build64/qaac --check
-./build64/qaac --tvbr 100 -o output.m4a input.wav
+```bash
+./test/download-coreaudio-runtime.sh x86_64 ~/.local/share/qaac/coreaudio-x86_64
+# or
+./test/download-coreaudio-runtime.sh i386 ~/.local/share/qaac/coreaudio-i386
 ```
 
-`coreaudio-probe` is a small diagnostic executable which loads the same DLL
-set and exercises CoreFoundation string access and CoreAudio converter
-creation:
+Review that script before running it. It downloads pinned third-party QTFiles
+archives and, for x86-64, a pinned Microsoft Visual C++ redistributable. You
+are responsible for complying with the applicable Apple and Microsoft runtime
+licenses.
 
-```
-./build64/coreaudio-probe /path/to/coreaudio-dlls
-```
+At runtime the bridge searches, in order:
 
-`QAAC_PELOADER_DEBUG=1` enables verbose PE-loader and unresolved-import
-diagnostics. `QAAC_HEAP_GUARD=1` is an expensive debugging mode which places
-guard pages behind Win32 heap and virtual-memory allocations; it is intended
-only for fault isolation, not routine encoding.
+1. an explicit directory passed to `coreaudio-probe`
+2. `QAAC_COREAUDIO_DIR`
+3. `~/.wine/drive_c/qaac`
+4. `/usr/local/lib/qaac`
+5. `/opt/qaac`
 
-Optional codec libraries (FLAC, libsndfile, Opus, WavPack, libsoxr, ...) are
-loaded at runtime via `dlopen()`, not linked at build time, so they aren't
-required to build -- only to actually use the corresponding `--flac`
-etc. features. These must be native Linux libraries; Windows codec DLLs placed
-next to qaac.exe for the Wine version are not used.
+A directory may contain the DLLs directly or in a nested `QTfiles64`/`QTfiles`
+directory. The `~/.wine` path is only a convenient compatibility location for
+existing qaac installations; Wine is not used.
 
-ALSA development headers (`libasound2-dev` on Debian/Ubuntu) are optional.
-The supplied Dockerfile intentionally matches the minimal verified build and
-does not install them, so `--play` uses libsoundio's silent dummy backend in
-that build. Install the ALSA development package before configuring if native
-playback output is needed.
+## Use
 
-Validation and current limitations:
-
-- The 64-bit runtime passed a 53-check matrix covering AAC-LC, HE-AAC, ALAC,
-  stereo and 48 kHz 5.1 WAV input, piped input, ADTS file/stdout output,
-  repeated deterministic encodes, M4A retranscoding/decoding, MP3
-  decoding/transcoding, heap-guarded transcoding, `--threading`, float32 WAV,
-  multiple input files, trim/seek operations and a 60-second 5.1 stress encode.
-- The same matrix also passes with the legacy 32-bit runtime. The tested Apple
-  component reports CoreAudioToolbox 7.10.5.0.
-- The compatibility layer implements the Win32/CoreFoundation surface needed
-  by these paths rather than a complete Windows runtime. Less commonly used
-  qaac paths may still encounter unimplemented APIs.
-- Thread, synchronization, x64 exception-unwinding and CRT emulation are
-  functional enough for the validated encode/decode paths, including
-  `--threading`, but remain less complete than Wine.
-- More exotic input formats, DSP combinations, metadata encodings and playback
-  need additional testing.
-
-#### Branch layout, CI, and releases
-
-`unix-coreaudio` is this fork's default branch and contains the native Linux
-CoreAudio compatibility work. `master` is intended to track upstream
-`nu774/qaac` and should remain free of fork-specific commits so upstream
-changes can continue to be merged or rebased cleanly. Windows and macOS support
-remains upstream's responsibility; the inherited multi-platform workflow is
-manual-only on this branch.
-
-The `Linux CoreAudio CI` workflow builds both x86-64 and i386 binaries,
-downloads pinned CoreAudio runtime artifacts, and runs real encoder smoke
-tests covering AAC-LC, HE-AAC, ALAC, decoding, `qaac --check` and
-`coreaudio-probe`. The proprietary runtime DLLs are only transient CI inputs;
-they are never uploaded as artifacts or included in releases.
-
-Annotated tags matching `v*` trigger the `Linux release` workflow. The release
-workflow repeats the architecture-specific builds and smoke tests, then
-publishes:
-
-- a Linux x86-64 binary tarball
-- a Linux i386 binary tarball
-- a complete corresponding source tarball, including the `loadlibrary`
-  submodule content needed by the binary build
-- a `SHA256SUMS` file
-
-The binary tarballs contain `qaac`, `refalac`, `coreaudio-probe`, license
-files and runtime instructions. They do not contain the proprietary Apple or
-Microsoft runtime DLLs. To keep the release binaries usable on minimal systems,
-the CI build disables the optional ALSA playback backend; build manually
-without `CMAKE_DISABLE_FIND_PACKAGE_ALSA` if `--play` output is needed.
-A suitable tag name for the first Linux CoreAudio release based on qaac 3.07 is
-`v3.07-coreaudio.1`; increment the suffix for subsequent fork-specific releases
-at the same upstream version. Create and push a release tag like this:
-
-```
-git switch unix-coreaudio
-git tag -a v3.07-coreaudio.1 -m 'qaac-linux 3.07 CoreAudio release 1'
-git push origin v3.07-coreaudio.1
+```bash
+export QAAC_COREAUDIO_DIR="$HOME/.local/share/qaac/coreaudio-x86_64"
+./qaac --check
+./qaac --tvbr 127 --quality 2 -o output.m4a input.wav
 ```
 
-### macOS
+`coreaudio-probe` is a diagnostic executable which loads the same DLL closure
+and exercises CoreFoundation string access plus CoreAudio converter creation:
 
-Needs the Xcode Command Line Tools (`clang`; also provides the SDK and
-`iconv`), cmake, and ninja or make. As on Linux, optional codec libraries are
-loaded at runtime via `dlopen()`, so install whichever ones you want to use
-via Homebrew, e.g.:
-```
-brew install flac libsndfile opus wavpack libsoxr
+```bash
+./coreaudio-probe "$QAAC_COREAUDIO_DIR"
 ```
 
+Useful diagnostics:
+
+- `QAAC_PELOADER_DEBUG=1`: verbose PE-loader and unresolved-import diagnostics
+- `QAAC_HEAP_GUARD=1`: expensive guard-page debugging for fault isolation
+
+Optional codec libraries such as FLAC, libsndfile, Opus, WavPack and libsoxr
+are loaded through native Linux `dlopen()` lookups. Windows codec DLLs placed
+next to a Wine version of `qaac.exe` are not used.
+
+## Build
+
+The helper scripts build release-type binaries and validate their executable
+architecture:
+
+```bash
+./test/build-linux-coreaudio.sh x86_64 build64
+./test/build-linux-coreaudio.sh i386 build32
 ```
-cmake -B build -G Ninja .
+
+On Debian/Ubuntu, the important packages are:
+
+```bash
+sudo apt-get install build-essential cmake ninja-build file
+# additionally for i386:
+sudo apt-get install gcc-multilib g++-multilib libc6-i386 lib32stdc++6
+```
+
+A reproducible Ubuntu 24.04 multilib build image is provided by the root
+`Dockerfile`:
+
+```bash
+docker build -t qaac-linux-build .
+docker run --rm -u "$(id -u):$(id -g)" \
+    -v "$PWD:/src" -w /src qaac-linux-build \
+    /src/test/build-linux-coreaudio.sh x86_64 /src/build64
+```
+
+Direct CMake invocation also works. The essential configure option is:
+
+```bash
+cmake -B build -G Ninja -DQAAC_UNIX_COREAUDIO=ON .
 cmake --build build
 ```
+
+## Branch layout, CI and releases
+
+`unix-coreaudio` is the default branch and contains this fork's Linux
+CoreAudio work. `master` is intended to track upstream `nu774/qaac` and should
+remain free of fork-specific changes so upstream updates can be merged or
+rebased cleanly.
+
+Automatic CI is intentionally Linux-only. The inherited upstream multi-platform
+workflow is manual-only on this branch. The `Linux CoreAudio CI` workflow
+builds x86-64 and i386 binaries, downloads pinned runtime artifacts, runs real
+AAC/ALAC encode and decode smoke tests, and validates the release packaging.
+
+Each architecture also runs a controlled A/B integration test against upstream's
+official Windows qaac 3.07 executable hosted by Wine. Both sides use the same
+pinned CoreAudio runtime files and encode the same pinned CC0/public-domain test
+media. The stereo input is Kimiko Ishizaka's Open Goldberg Variations aria
+hosted by SoniqTools; the 5.1 input is Joseph Sardin's BigSoundBank multichannel
+test file. The test compares encoder initialization, codec metadata, duration
+and decoded PCM. AAC-LC elementary streams in ADTS form must be byte-identical.
+HE-AAC bitstream bytes must match exactly on x86-64. They are reported but are
+not required to match exactly on i386: the legacy 32-bit HE-AAC path can differ
+by tiny floating-point amounts, and exact equality is not stable even across
+repeated Wine runs. Instead, each decoded i386 HE-AAC channel must match the
+Wine reference with at least 80 dB signal-to-distortion ratio. Complete M4A
+files are only reported, not required to match byte-for-byte, because MP4
+container metadata and mux timestamps may legitimately differ even when the
+audio bitstreams are identical.
+
+The proprietary runtime DLLs are transient CI inputs only; they are never
+uploaded as artifacts or included in releases.
+
+Annotated tags matching `v*` trigger the `Linux release` workflow. It repeats
+the architecture-specific builds and tests, then publishes both binary
+archives, the corresponding source archive and `SHA256SUMS`.
+
+## Known upstream AAC encoder issue
+
+Upstream qaac warns that CoreAudioToolbox 7.9.8.x through at least 7.10.9.0 can
+produce glitches in AAC **CBR** mode. CoreAudioToolbox 7.9.7.x is not affected,
+but it requires a very old iTunes installer. See the upstream note and
+[Hydrogenaudio discussion](https://hydrogenaud.io/index.php/topic,85135.msg1056191.html#msg1056191).
+This repository cannot fix encoder bugs inside Apple's proprietary DLLs.
+
+## License
+
+The qaac source is distributed as public domain except for the vendored
+components listed in `COPYING`. Those components carry their own licenses,
+including GPL/LGPL/MPL, MIT, Apache-2.0 and Fraunhofer license terms. The
+`loadlibrary` compatibility layer is GPL-licensed. Binary release archives
+include the relevant license texts, and each release includes the complete
+corresponding source archive.
+
+Apple CoreAudio, CoreFoundation, ICU, Objective-C/runtime libraries and
+Microsoft runtime DLLs are proprietary third-party software. They are not part
+of this repository or its release artifacts.
