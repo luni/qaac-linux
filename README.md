@@ -68,27 +68,102 @@ already have installed:
 
 ### Linux
 
-On Linux, only refalac is available.
-Needs a C/C++ toolchain (gcc or clang), cmake, and ninja or make. refalac links
-against `iconv`, so make sure your libc's iconv development headers are
-installed -- on glibc-based distros this is normally already pulled in with
-the rest of the toolchain (e.g. as part of `libc6-dev`/`glibc-devel`), but if
-CMake's `find_package(Iconv REQUIRED)` fails to find it, install your
-distro's iconv/glibc development package explicitly.
+Ordinary upstream Linux builds only provide `refalac`. This branch additionally
+has an experimental native `qaac` build (`QAAC_UNIX_COREAUDIO`) which loads
+Apple's 32-bit Windows CoreAudio DLL dependency closure through the bundled
+PE-loader compatibility layer. It executes the DLL code natively on x86 Linux;
+it does not invoke Wine or emulate x86 instructions. The Apple DLLs are
+proprietary and are not part of this repository.
 
-ALSA development headers (`libasound2-dev` on Debian/Ubuntu) are optional --
-without them refalac still build, but `--play` loses its ALSA backend
-(falling back to the silent dummy backend).
+The resulting executable is a 32-bit Linux binary, so the build requires a
+multilib compiler and the runtime requires the usual 32-bit C/C++ runtime
+libraries. A reproducible Ubuntu 24.04 build image is provided by the root
+`Dockerfile`:
 
 ```
-cmake -B build -G Ninja .
-cmake --build build
+docker build -t qaac-linux-build .
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src qaac-linux-build \
+    sh -c 'cmake -S /src -B /src/build32 -G Ninja \
+        -DCMAKE_BUILD_TYPE=RelWithDebInfo -DQAAC_UNIX_COREAUDIO=ON \
+        -DCMAKE_C_FLAGS="-m32 -msse2 -mstackrealign" \
+        -DCMAKE_CXX_FLAGS="-m32 -msse2 -mstackrealign" \
+        -DCMAKE_EXE_LINKER_FLAGS="-m32" && \
+        cmake --build /src/build32 --target qaac coreaudio-probe'
 ```
+
+The same CMake invocation also works outside Docker on a host with the
+corresponding 32-bit development packages installed. On Debian/Ubuntu the
+important build packages are `gcc-multilib`, `g++-multilib`, `cmake` and
+`ninja-build`; running the resulting binary directly needs the 32-bit
+`libstdc++6:i386`, `libgcc-s1:i386` and `libc6:i386` runtime libraries.
+
+Copy Apple's 32-bit DLLs from a legally obtained iTunes or Apple Application
+Support installation into one directory. The loader currently needs:
+
+```
+msvcr100.dll
+msvcp100.dll
+icudt55.dll
+libicuuc.dll
+libicuin.dll
+objc.dll
+ASL.dll
+libdispatch.dll
+CoreFoundation.dll
+CoreAudioToolbox.dll
+```
+
+At runtime the bridge searches an explicit directory passed to the probe,
+`QAAC_COREAUDIO_DIR`, `~/.wine/drive_c/qaac`, `/usr/local/lib/qaac` and
+`/opt/qaac`, in that order. The `~/.wine` path is only a convenient storage
+location for compatibility with existing qaac installations; no Wine process,
+library or prefix mechanism is used. A typical setup is therefore:
+
+```
+export QAAC_COREAUDIO_DIR=/path/to/apple-coreaudio-dlls
+./build32/qaac --check
+./build32/qaac --tvbr 100 -o output.m4a input.wav
+```
+
+`coreaudio-probe` is a small diagnostic executable which loads the same DLL
+set and exercises basic CoreFoundation and CoreAudio converter creation:
+
+```
+./build32/coreaudio-probe /path/to/apple-coreaudio-dlls
+```
+
+`QAAC_PELOADER_DEBUG=1` enables verbose PE-loader and unresolved-import
+diagnostics. `QAAC_HEAP_GUARD=1` is an expensive debugging mode which places
+guard pages behind Win32 heap and virtual-memory allocations; it is intended
+only for fault isolation, not routine encoding.
 
 Optional codec libraries (FLAC, libsndfile, Opus, WavPack, libsoxr, ...) are
 loaded at runtime via `dlopen()`, not linked at build time, so they aren't
 required to build -- only to actually use the corresponding `--flac`
-etc. features.
+etc. features. These must be native Linux libraries; Windows codec DLLs placed
+next to qaac.exe for the Wine version are not used.
+
+ALSA development headers (`libasound2-dev` on Debian/Ubuntu) are optional.
+The supplied Dockerfile intentionally matches the minimal verified build and
+does not install them, so `--play` uses libsoundio's silent dummy backend in
+that build. Install the ALSA development package before configuring if native
+playback output is needed.
+
+Current limitations of the native CoreAudio port:
+
+- x86 Linux only, and currently only the 32-bit Apple DLL ABI. The validation
+  corpus used CoreAudioToolbox 7.10.5.0; other Apple releases may exercise
+  additional untested compatibility surface.
+- The compatibility layer implements the Win32/CoreFoundation surface needed
+  by the encoder rather than a complete Windows runtime. Less commonly used
+  qaac paths may still encounter unimplemented APIs.
+- Thread, synchronization and threadpool emulation is functional enough for
+  the validated encode/decode paths, including `--threading`, but remains
+  less complete than Wine.
+- AAC-LC, HE-AAC and ALAC encoding, WAV/PCM input, M4A/AAC retranscoding,
+  MP3 decoding/transcoding, pipes and multichannel output have been validated.
+  More exotic input formats, DSP combinations, metadata encodings and playback
+  need additional testing.
 
 ### macOS
 
