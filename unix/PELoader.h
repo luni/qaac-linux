@@ -13,7 +13,7 @@ qaac_pe_loader *qaac_pe_loader_create(void);
 void qaac_pe_loader_destroy(qaac_pe_loader *loader);
 int qaac_pe_loader_load(qaac_pe_loader *loader,
                         const char *directory,
-                        const char **modules,
+                        const char * const *modules,
                         size_t module_count,
                         char *error,
                         size_t error_size);

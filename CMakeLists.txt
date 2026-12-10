@@ -636,10 +636,14 @@ endif()
 target_compile_definitions(qaac PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE QAAC)
 if(QAAC_UNIX_COREAUDIO)
     target_compile_definitions(qaac PRIVATE QAAC_UNIX_COREAUDIO)
+    target_include_directories(qaac PRIVATE loadlibrary loadlibrary/include)
     target_sources(qaac PRIVATE
         unix/CoreAudioBridge.cpp
+        unix/PELoader.c
         $<TARGET_OBJECTS:coreaudio_peloader>
     )
+    find_package(Threads REQUIRED)
+    target_link_libraries(qaac PRIVATE ${CMAKE_DL_LIBS} Threads::Threads m)
 endif()
 if(MSVC)
     target_compile_options(qaac PRIVATE /wd4018 /wd4091 /wd4244 /wd4267 /wd4838)
