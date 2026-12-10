@@ -1,0 +1,21 @@
+# Dependabot dependency updates.
+# https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  # Actions used by the Linux CI, release and manual upstream workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  # The PE loader is a git submodule. Its default branch is qaac-coreaudio;
+  # the Linux CI validates the updated revision before a Dependabot PR merges.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
