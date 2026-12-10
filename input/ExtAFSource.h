@@ -41,11 +41,11 @@ public:
 
     OSStatus readCallback(SInt64 pos, UInt32 count, void *data, UInt32 *nread);
     SInt64 sizeCallback();
-    static OSStatus staticReadCallback(void *cookie, SInt64 pos, UInt32 count,
+    static OSStatus COREAUDIO_WINDOWS_CALL staticReadCallback(void *cookie, SInt64 pos, UInt32 count,
                                        void *data, UInt32 *nread) {
         return static_cast<ExtAFSource*>(cookie)->readCallback(pos, count, data, nread);
     }
-    static SInt64 staticSizeCallback(void *cookie) {
+    static SInt64 COREAUDIO_WINDOWS_CALL staticSizeCallback(void *cookie) {
         return static_cast<ExtAFSource*>(cookie)->sizeCallback();
     }
 };

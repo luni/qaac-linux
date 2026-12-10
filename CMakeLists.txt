@@ -552,8 +552,14 @@ target_link_libraries(common PUBLIC libsoundio)
 # Win32 PE compatibility layer for the Apple CoreAudio runtime
 # ---------------------------------------------------------------------------
 if(QAAC_UNIX_COREAUDIO)
-    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-        message(FATAL_ERROR "QAAC_UNIX_COREAUDIO currently requires a 32-bit build (use -m32)")
+    if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+        set(QAAC_PELOADER_ARCH_FLAGS -m32 -mstackrealign -maccumulate-outgoing-args)
+        set(QAAC_PELOADER_EXCLUDED_EXCEPTION peloader/winapi/Exception_x64.c)
+    elseif(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(QAAC_PELOADER_ARCH_FLAGS -m64 -fPIC)
+        set(QAAC_PELOADER_EXCLUDED_EXCEPTION peloader/winapi/Exception_x86.c)
+    else()
+        message(FATAL_ERROR "QAAC_UNIX_COREAUDIO requires a 32-bit or 64-bit x86 build")
     endif()
 
     file(GLOB PELOADER_CORE CONFIGURE_DEPENDS
@@ -561,7 +567,7 @@ if(QAAC_UNIX_COREAUDIO)
         loadlibrary/peloader/winapi/*.c
     )
     list(REMOVE_ITEM PELOADER_CORE
-        ${CMAKE_CURRENT_SOURCE_DIR}/loadlibrary/peloader/winapi/Exception_x64.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/loadlibrary/${QAAC_PELOADER_EXCLUDED_EXCEPTION}
     )
     add_library(coreaudio_peloader OBJECT
         ${PELOADER_CORE}
@@ -576,11 +582,9 @@ if(QAAC_UNIX_COREAUDIO)
     )
     target_compile_definitions(coreaudio_peloader PRIVATE _GNU_SOURCE)
     target_compile_options(coreaudio_peloader PRIVATE
-        -m32
+        ${QAAC_PELOADER_ARCH_FLAGS}
         -fshort-wchar
         -fno-omit-frame-pointer
-        -mstackrealign
-        -maccumulate-outgoing-args
         -Wno-multichar
     )
 
@@ -590,7 +594,7 @@ if(QAAC_UNIX_COREAUDIO)
         $<TARGET_OBJECTS:coreaudio_peloader>
     )
     target_include_directories(coreaudio-probe PRIVATE . loadlibrary loadlibrary/include)
-    target_compile_options(coreaudio-probe PRIVATE -m32 -mstackrealign)
+    target_compile_options(coreaudio-probe PRIVATE ${QAAC_PELOADER_ARCH_FLAGS})
     target_link_libraries(coreaudio-probe PRIVATE dl m)
 endif()
 

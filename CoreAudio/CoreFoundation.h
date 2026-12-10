@@ -7,9 +7,15 @@
 extern "C" {
 #endif
 
+#if defined(__x86_64__) && defined(__linux__)
+typedef UInt64 CFTypeID;
+typedef SInt64 CFIndex;
+typedef UInt64 CFHashCode;
+#else
 typedef UInt32 CFTypeID;
 typedef SInt32 CFIndex;
 typedef UInt32 CFHashCode;
+#endif
 typedef const void * CFTypeRef;
 typedef const struct __CFAllocator * CFAllocatorRef;
 typedef const struct __CFString * CFStringRef;
@@ -41,12 +47,12 @@ CFTypeID CFArrayGetTypeID(void);
 CFIndex CFArrayGetCount(CFArrayRef theArray);
 const void *CFArrayGetValueAtIndex(CFArrayRef theArray, CFIndex idx);
 
-typedef const void * (*CFDictionaryRetainCallBack)(CFAllocatorRef allocator, const void *value);
-typedef void (*CFDictionaryReleaseCallBack)(CFAllocatorRef allocator, const void *value);
-typedef CFStringRef (*CFDictionaryCopyDescriptionCallBack)(const void *value);
-typedef Boolean (*CFDictionaryEqualCallBack)(const void *value1, const void *value2);
-typedef CFHashCode (*CFDictionaryHashCallBack)(const void *value);
-typedef void (*CFDictionaryApplierFunction)(const void *key, const void *value, void *context);
+typedef const void * (COREAUDIO_WINDOWS_CALL *CFDictionaryRetainCallBack)(CFAllocatorRef allocator, const void *value);
+typedef void (COREAUDIO_WINDOWS_CALL *CFDictionaryReleaseCallBack)(CFAllocatorRef allocator, const void *value);
+typedef CFStringRef (COREAUDIO_WINDOWS_CALL *CFDictionaryCopyDescriptionCallBack)(const void *value);
+typedef Boolean (COREAUDIO_WINDOWS_CALL *CFDictionaryEqualCallBack)(const void *value1, const void *value2);
+typedef CFHashCode (COREAUDIO_WINDOWS_CALL *CFDictionaryHashCallBack)(const void *value);
+typedef void (COREAUDIO_WINDOWS_CALL *CFDictionaryApplierFunction)(const void *key, const void *value, void *context);
 
 typedef struct {
     CFIndex                             version;

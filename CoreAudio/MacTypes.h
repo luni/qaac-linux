@@ -1,6 +1,8 @@
 #ifndef __MACTYPES__
 #define __MACTYPES__
 
+#include <stdint.h>
+
 typedef unsigned char      UInt8;
 typedef signed char        SInt8;
 typedef unsigned short     UInt16;
@@ -13,8 +15,14 @@ typedef signed int         SInt32;
 #define COREAUDIO_ABI_ALIGN8 __attribute__((aligned(8)))
 #endif
 
-typedef signed long long   SInt64 COREAUDIO_ABI_ALIGN8;
-typedef unsigned long long UInt64 COREAUDIO_ABI_ALIGN8;
+#if defined(__x86_64__) && defined(__linux__)
+#define COREAUDIO_WINDOWS_CALL __attribute__((ms_abi))
+#else
+#define COREAUDIO_WINDOWS_CALL
+#endif
+
+typedef int64_t            SInt64 COREAUDIO_ABI_ALIGN8;
+typedef uint64_t           UInt64 COREAUDIO_ABI_ALIGN8;
 typedef float              Float32;
 typedef double             Float64 COREAUDIO_ABI_ALIGN8;
 
@@ -22,9 +30,9 @@ typedef unsigned int       FourCharCode;
 typedef SInt32             OSStatus;
 typedef FourCharCode       OSType;
 typedef unsigned char      Boolean;
-typedef long               ComponentResult;
+typedef SInt32             ComponentResult;
 struct ComponentInstanceRecord {
-  long                data[1];
+  SInt32              data[1];
 };
 typedef struct ComponentInstanceRecord  ComponentInstanceRecord;
 typedef ComponentInstanceRecord *       ComponentInstance;

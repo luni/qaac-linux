@@ -9,7 +9,7 @@ typedef std::shared_ptr<const __CFDictionary> CFDictionaryPtr;
 
 namespace audiofile {
 
-    void fetchTagDictCallback(const void *key, const void *value, void *ctx)
+    void COREAUDIO_WINDOWS_CALL fetchTagDictCallback(const void *key, const void *value, void *ctx)
     {
         if (CFGetTypeID(key) != CFStringGetTypeID() ||
             CFGetTypeID(value) != CFStringGetTypeID())
@@ -176,7 +176,7 @@ void ExtAFSource::seekTo(int64_t count)
     case kAudioFormatMPEG4AAC_HE_V2: npreroll = m_iasbd.mSampleRate / m_iasbd.mFramesPerPacket / 2; break;
     }
     int64_t off
-        = std::max(0LL, count - m_iasbd.mFramesPerPacket * npreroll);
+        = std::max<int64_t>(0, count - m_iasbd.mFramesPerPacket * npreroll);
     CHECKCA(ExtAudioFileSeek(m_eaf, off));
     int32_t distance = count - off;
     while (distance > 0) {

@@ -214,11 +214,11 @@ enum {
 #define kAFInfoDictionary_ISRC "ISRC"
 #define kAFInfoDictionary_SubTitle "subtitle"
 
-typedef SInt64 (*AudioFile_GetSizeProc)(
+typedef SInt64 (COREAUDIO_WINDOWS_CALL *AudioFile_GetSizeProc)(
    void  *inClientData
 );
 
-typedef OSStatus (*AudioFile_ReadProc) (
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFile_ReadProc) (
    void     *inClientData,
    SInt64   inPosition,
    UInt32   requestCount,
@@ -226,12 +226,12 @@ typedef OSStatus (*AudioFile_ReadProc) (
    UInt32   *actualCount
 );
 
-typedef OSStatus (*AudioFile_SetSizeProc)(
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFile_SetSizeProc)(
    void     *inClientData,
    SInt64   inSize
 );
 
-typedef OSStatus (*AudioFile_WriteProc) (
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFile_WriteProc) (
    void          *inClientData,
    SInt64        inPosition,
    UInt32        requestCount,

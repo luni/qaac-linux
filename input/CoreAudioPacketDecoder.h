@@ -39,7 +39,7 @@ public:
     }
     size_t decode(const std::vector<uint8_t> &packet, std::vector<uint8_t> *samples);
 private:
-    static OSStatus staticInputDataProc(
+    static OSStatus COREAUDIO_WINDOWS_CALL staticInputDataProc(
             AudioConverterRef inAudioConverter,
             UInt32 *ioNumberDataPackets,
             AudioBufferList *ioData,

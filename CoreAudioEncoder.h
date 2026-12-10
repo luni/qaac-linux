@@ -49,7 +49,7 @@ protected:
         m_stat.updateWritten(nsamples, length);
     }
 private:
-    static OSStatus staticInputDataProc(
+    static OSStatus COREAUDIO_WINDOWS_CALL staticInputDataProc(
             AudioConverterRef inAudioConverter,
             UInt32 *ioNumberDataPackets,
             AudioBufferList *ioData,

@@ -73,7 +73,7 @@ enum {
    kAudioConverterSampleRateConverterComplexity_Mastering  = 'bats',
 };
 
-typedef OSStatus (*AudioConverterComplexInputDataProc) (
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioConverterComplexInputDataProc) (
    AudioConverterRef             inAudioConverter,
    UInt32                        *ioNumberDataPackets,
    AudioBufferList               *ioData,

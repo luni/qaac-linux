@@ -29,41 +29,75 @@ static T function_pointer(void *p)
     return u.fn;
 }
 
-typedef decltype(&AudioCodecGetProperty) AudioCodecGetPropertyFn;
-typedef decltype(&AudioCodecGetPropertyInfo) AudioCodecGetPropertyInfoFn;
-typedef decltype(&AudioComponentFindNext) AudioComponentFindNextFn;
-typedef decltype(&AudioComponentGetVersion) AudioComponentGetVersionFn;
-typedef decltype(&AudioComponentInstanceDispose) AudioComponentInstanceDisposeFn;
-typedef decltype(&AudioComponentInstanceNew) AudioComponentInstanceNewFn;
-typedef decltype(&AudioComponentRegister) AudioComponentRegisterFn;
-typedef decltype(&AudioConverterDispose) AudioConverterDisposeFn;
-typedef decltype(&AudioConverterFillComplexBuffer) AudioConverterFillComplexBufferFn;
-typedef decltype(&AudioConverterGetProperty) AudioConverterGetPropertyFn;
-typedef decltype(&AudioConverterGetPropertyInfo) AudioConverterGetPropertyInfoFn;
-typedef decltype(&AudioConverterNew) AudioConverterNewFn;
-typedef decltype(&AudioConverterReset) AudioConverterResetFn;
-typedef decltype(&AudioConverterSetProperty) AudioConverterSetPropertyFn;
-typedef decltype(&AudioFileClose) AudioFileCloseFn;
-typedef decltype(&AudioFileGetProperty) AudioFileGetPropertyFn;
-typedef decltype(&AudioFileGetPropertyInfo) AudioFileGetPropertyInfoFn;
-typedef decltype(&AudioFileGetUserData) AudioFileGetUserDataFn;
-typedef decltype(&AudioFileGetUserDataSize) AudioFileGetUserDataSizeFn;
-typedef decltype(&AudioFileOpenWithCallbacks) AudioFileOpenWithCallbacksFn;
-typedef decltype(&AudioFormatGetProperty) AudioFormatGetPropertyFn;
-typedef decltype(&CFDictionaryApplyFunction) CFDictionaryApplyFunctionFn;
-typedef decltype(&CFGetTypeID) CFGetTypeIDFn;
-typedef decltype(&CFRelease) CFReleaseFn;
-typedef decltype(&CFStringCreateWithCharacters) CFStringCreateWithCharactersFn;
-typedef decltype(&CFStringGetCharacters) CFStringGetCharactersFn;
-typedef decltype(&CFStringGetLength) CFStringGetLengthFn;
-typedef decltype(&CFStringGetTypeID) CFStringGetTypeIDFn;
-typedef decltype(&__CFStringMakeConstantString) CFStringMakeConstantStringFn;
-typedef decltype(&ExtAudioFileDispose) ExtAudioFileDisposeFn;
-typedef decltype(&ExtAudioFileRead) ExtAudioFileReadFn;
-typedef decltype(&ExtAudioFileSeek) ExtAudioFileSeekFn;
-typedef decltype(&ExtAudioFileSetProperty) ExtAudioFileSetPropertyFn;
-typedef decltype(&ExtAudioFileTell) ExtAudioFileTellFn;
-typedef decltype(&ExtAudioFileWrapAudioFileID) ExtAudioFileWrapAudioFileIDFn;
+typedef ComponentResult (COREAUDIO_WINDOWS_CALL *AudioCodecGetPropertyFn)(
+    AudioCodec, AudioCodecPropertyID, UInt32 *, void *);
+typedef ComponentResult (COREAUDIO_WINDOWS_CALL *AudioCodecGetPropertyInfoFn)(
+    AudioCodec, AudioCodecPropertyID, UInt32 *, Boolean *);
+typedef AudioComponent (COREAUDIO_WINDOWS_CALL *AudioComponentFindNextFn)(
+    AudioComponent, AudioComponentDescription *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioComponentGetVersionFn)(
+    AudioComponent, UInt32 *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioComponentInstanceDisposeFn)(
+    AudioComponentInstance);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioComponentInstanceNewFn)(
+    AudioComponent, AudioComponentInstance *);
+typedef AudioComponent (COREAUDIO_WINDOWS_CALL *AudioComponentRegisterFn)(
+    const AudioComponentDescription *, CFStringRef, UInt32,
+    CFPlugInFactoryFunction);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioConverterDisposeFn)(
+    AudioConverterRef);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioConverterFillComplexBufferFn)(
+    AudioConverterRef, AudioConverterComplexInputDataProc, void *, UInt32 *,
+    AudioBufferList *, AudioStreamPacketDescription *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioConverterGetPropertyFn)(
+    AudioConverterRef, AudioConverterPropertyID, UInt32 *, void *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioConverterGetPropertyInfoFn)(
+    AudioConverterRef, AudioConverterPropertyID, UInt32 *, Boolean *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioConverterNewFn)(
+    const AudioStreamBasicDescription *, const AudioStreamBasicDescription *,
+    AudioConverterRef *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioConverterResetFn)(
+    AudioConverterRef);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioConverterSetPropertyFn)(
+    AudioConverterRef, AudioConverterPropertyID, UInt32, const void *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFileCloseFn)(AudioFileID);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFileGetPropertyFn)(
+    AudioFileID, AudioFilePropertyID, UInt32 *, void *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFileGetPropertyInfoFn)(
+    AudioFileID, AudioFilePropertyID, UInt32 *, UInt32 *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFileGetUserDataFn)(
+    AudioFileID, UInt32, UInt32, UInt32 *, void *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFileGetUserDataSizeFn)(
+    AudioFileID, UInt32, UInt32, UInt32 *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFileOpenWithCallbacksFn)(
+    void *, AudioFile_ReadProc, AudioFile_WriteProc, AudioFile_GetSizeProc,
+    AudioFile_SetSizeProc, AudioFileTypeID, AudioFileID *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *AudioFormatGetPropertyFn)(
+    AudioFormatPropertyID, UInt32, const void *, UInt32 *, void *);
+typedef void (COREAUDIO_WINDOWS_CALL *CFDictionaryApplyFunctionFn)(
+    CFDictionaryRef, CFDictionaryApplierFunction, void *);
+typedef CFTypeID (COREAUDIO_WINDOWS_CALL *CFGetTypeIDFn)(CFTypeRef);
+typedef void (COREAUDIO_WINDOWS_CALL *CFReleaseFn)(CFTypeRef);
+typedef CFStringRef (COREAUDIO_WINDOWS_CALL *CFStringCreateWithCharactersFn)(
+    CFAllocatorRef, const UniChar *, CFIndex);
+typedef void (COREAUDIO_WINDOWS_CALL *CFStringGetCharactersFn)(
+    CFStringRef, CFRange, UniChar *);
+typedef CFIndex (COREAUDIO_WINDOWS_CALL *CFStringGetLengthFn)(CFStringRef);
+typedef CFTypeID (COREAUDIO_WINDOWS_CALL *CFStringGetTypeIDFn)(void);
+typedef CFStringRef (COREAUDIO_WINDOWS_CALL *CFStringMakeConstantStringFn)(
+    const char *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *ExtAudioFileDisposeFn)(
+    ExtAudioFileRef);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *ExtAudioFileReadFn)(
+    ExtAudioFileRef, UInt32 *, AudioBufferList *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *ExtAudioFileSeekFn)(
+    ExtAudioFileRef, SInt64);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *ExtAudioFileSetPropertyFn)(
+    ExtAudioFileRef, ExtAudioFilePropertyID, UInt32, const void *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *ExtAudioFileTellFn)(
+    ExtAudioFileRef, SInt64 *);
+typedef OSStatus (COREAUDIO_WINDOWS_CALL *ExtAudioFileWrapAudioFileIDFn)(
+    AudioFileID, Boolean, ExtAudioFileRef *);
 
 #define COREAUDIO_SYMBOLS(X) \
     X(AudioCodecGetProperty) \
@@ -124,6 +158,22 @@ static const SymbolBinding bindings[] = {
 #undef COREAUDIO_BINDING
 #undef COREFOUNDATION_BINDING
 
+#if defined(__x86_64__)
+const char * const default_modules[] = {
+    "ucrtbase.dll",
+    "vcruntime140.dll",
+    "vcruntime140_1.dll",
+    "msvcp140.dll",
+    "icudt62.dll",
+    "libicuuc.dll",
+    "libicuin.dll",
+    "objc.dll",
+    "ASL.dll",
+    "libdispatch.dll",
+    "CoreFoundation.dll",
+    "CoreAudioToolbox.dll",
+};
+#else
 const char * const default_modules[] = {
     "msvcr100.dll",
     "msvcp100.dll",
@@ -136,6 +186,7 @@ const char * const default_modules[] = {
     "CoreFoundation.dll",
     "CoreAudioToolbox.dll",
 };
+#endif
 
 std::mutex state_mutex;
 qaac_pe_loader *loader;
@@ -157,27 +208,110 @@ bool usable_directory(const std::string &directory)
            file_exists(directory + "/CoreFoundation.dll");
 }
 
+std::string runtime_directory(const std::string &base)
+{
+    if (usable_directory(base))
+        return base;
+
+#if defined(__x86_64__)
+    const char *nested_name = "QTfiles64";
+#else
+    const char *nested_name = "QTfiles";
+#endif
+    std::string nested = base + "/" + nested_name;
+    if (usable_directory(nested))
+        return nested;
+    return std::string();
+}
+
 std::string find_dll_directory(const char *dll_directory)
 {
-    if (dll_directory && usable_directory(dll_directory))
-        return dll_directory;
+    if (dll_directory) {
+        std::string directory = runtime_directory(dll_directory);
+        if (!directory.empty())
+            return directory;
+    }
 
     const char *environment = std::getenv("QAAC_COREAUDIO_DIR");
-    if (environment && usable_directory(environment))
-        return environment;
+    if (environment) {
+        std::string directory = runtime_directory(environment);
+        if (!directory.empty())
+            return directory;
+    }
 
     const char *home = std::getenv("HOME");
     if (home) {
-        std::string wine_directory = std::string(home) + "/.wine/drive_c/qaac";
-        if (usable_directory(wine_directory))
+        std::string wine_directory = runtime_directory(
+            std::string(home) + "/.wine/drive_c/qaac");
+        if (!wine_directory.empty())
             return wine_directory;
     }
 
-    if (usable_directory("/usr/local/lib/qaac"))
-        return "/usr/local/lib/qaac";
-    if (usable_directory("/opt/qaac"))
-        return "/opt/qaac";
+    std::string directory = runtime_directory("/usr/local/lib/qaac");
+    if (!directory.empty())
+        return directory;
+    directory = runtime_directory("/opt/qaac");
+    if (!directory.empty())
+        return directory;
     return std::string();
+}
+
+bool read_pe_machine(const std::string &path, uint16_t *machine)
+{
+    FILE *file = std::fopen(path.c_str(), "rb");
+    if (!file)
+        return false;
+    unsigned char dos[0x40];
+    if (std::fread(dos, 1, sizeof dos, file) != sizeof dos ||
+        dos[0] != 'M' || dos[1] != 'Z') {
+        std::fclose(file);
+        return false;
+    }
+    uint32_t pe_offset = static_cast<uint32_t>(dos[0x3c]) |
+                         (static_cast<uint32_t>(dos[0x3d]) << 8) |
+                         (static_cast<uint32_t>(dos[0x3e]) << 16) |
+                         (static_cast<uint32_t>(dos[0x3f]) << 24);
+    unsigned char header[6];
+    bool ok = std::fseek(file, static_cast<long>(pe_offset), SEEK_SET) == 0 &&
+              std::fread(header, 1, sizeof header, file) == sizeof header &&
+              header[0] == 'P' && header[1] == 'E' &&
+              header[2] == 0 && header[3] == 0;
+    if (ok)
+        *machine = static_cast<uint16_t>(header[4] |
+                                         (static_cast<uint16_t>(header[5]) << 8));
+    std::fclose(file);
+    return ok;
+}
+
+bool validate_runtime_machine(const std::string &directory, std::string *error)
+{
+    static const uint16_t machine_i386 = 0x014c;
+    static const uint16_t machine_amd64 = 0x8664;
+#if defined(__x86_64__)
+    static const uint16_t expected = machine_amd64;
+    const char *host_architecture = "64-bit";
+#else
+    static const uint16_t expected = machine_i386;
+    const char *host_architecture = "32-bit";
+#endif
+    uint16_t machine = 0;
+    std::string path = directory + "/CoreAudioToolbox.dll";
+    if (!read_pe_machine(path, &machine))
+        return true;
+    if (machine == expected)
+        return true;
+
+    const char *runtime_architecture = machine == machine_amd64 ? "64-bit" :
+                                       machine == machine_i386 ? "32-bit" : "unknown";
+    std::string message = "architecture mismatch: ";
+    message += path;
+    message += " is a ";
+    message += runtime_architecture;
+    message += " Windows DLL, but this qaac executable is ";
+    message += host_architecture;
+    if (error)
+        *error = message;
+    return false;
 }
 
 std::string scan_file_version(const std::string &path)
@@ -299,7 +433,12 @@ bool initialize_locked(const char *dll_directory, std::string *error)
     if (directory.empty()) {
         initialization_error =
             "CoreAudioToolbox.dll not found; set QAAC_COREAUDIO_DIR to the "
-            "directory containing Apple's 32-bit CoreAudio DLLs";
+            "directory containing Apple's CoreAudio DLLs";
+        set_error(error, initialization_error);
+        return false;
+    }
+
+    if (!validate_runtime_machine(directory, &initialization_error)) {
         set_error(error, initialization_error);
         return false;
     }
