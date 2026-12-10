@@ -15,6 +15,12 @@ struct qaac_pe_loader {
     size_t count;
 };
 
+static int loader_verbose(void)
+{
+    const char *value = getenv("QAAC_PELOADER_DEBUG");
+    return value && *value && strcmp(value, "0") != 0;
+}
+
 static void set_error(char *error, size_t error_size, const char *message)
 {
     if (error && error_size)
@@ -99,11 +105,14 @@ int qaac_pe_loader_call_entrypoints(qaac_pe_loader *loader,
         if (!image->entry)
             continue;
 
-        fprintf(stderr, "peloader: calling %s entry point at %p\n",
-                image->name, (void *)image->entry);
+        int verbose = loader_verbose();
+        if (verbose)
+            fprintf(stderr, "peloader: calling %s entry point at %p\n",
+                    image->name, (void *)image->entry);
         BOOL ok = image->entry(image->image, DLL_PROCESS_ATTACH, NULL);
-        fprintf(stderr, "peloader: %s entry point returned %d\n",
-                image->name, (int)ok);
+        if (verbose)
+            fprintf(stderr, "peloader: %s entry point returned %d\n",
+                    image->name, (int)ok);
         if (!ok) {
             if (error && error_size)
                 snprintf(error, error_size, "%s DllMain failed", image->name);
