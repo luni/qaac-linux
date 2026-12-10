@@ -65,14 +65,14 @@ void CAFSource::seekTo(int64_t count)
     m_position = count;
     m_decoder->reset();
     int64_t offsetInMediaTime = m_position + m_file->start_offset();
-    m_currentPacket = std::max<int64_t>((offsetInMediaTime - getMaxFrameDependency() * asbd.mFramesPerPacket) / asbd.mFramesPerPacket, 0LL);
+    m_currentPacket = std::max<int64_t>((offsetInMediaTime - static_cast<int64_t>(getMaxFrameDependency()) * asbd.mFramesPerPacket) / asbd.mFramesPerPacket, 0LL);
     int prerollSamples = offsetInMediaTime - m_currentPacket * asbd.mFramesPerPacket;
     while (prerollSamples > 0) {
         readPacket(& m_packetBuffer);
         size_t samples = m_decoder->decode(m_packetBuffer, &m_rawDecodeBuffer);
         if (samples > prerollSamples) {
             m_decodeBuffer.reserve(samples - prerollSamples);
-            memcpy(m_decodeBuffer.write_ptr(), &m_rawDecodeBuffer[prerollSamples * m_oasbd.mBytesPerFrame], (samples - prerollSamples) * m_oasbd.mBytesPerFrame);
+            memcpy(m_decodeBuffer.write_ptr(), &m_rawDecodeBuffer[static_cast<size_t>(prerollSamples) * m_oasbd.mBytesPerFrame], (samples - prerollSamples) * m_oasbd.mBytesPerFrame);
             m_decodeBuffer.commit(samples - prerollSamples);
         }
         prerollSamples -= samples;

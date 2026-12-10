@@ -1270,7 +1270,7 @@ ca::AudioStreamBasicDescription getRawFormat(const Options &opts)
     unsigned char c_type, c_endian = 'L';
     int itype, iendian;
 
-    if (std::sscanf(opts.raw_format, "%hc%d%hc",
+    if (std::sscanf(opts.raw_format, "%c%d%c",
                     &c_type, &bits, &c_endian) < 2)
         throw std::runtime_error("Invalid --raw-format spec");
     if ((itype = strutil::strindex("USF", toupper(c_type))) == -1)
@@ -1657,8 +1657,10 @@ static int app_main(int argc, char **argv)
         if (opts.nice)
             SetPriorityClass(GetCurrentProcess(), IDLE_PRIORITY_CLASS);
 #else
-        if (opts.nice)
-            nice(10);
+        if (opts.nice) {
+            int nice_result = nice(10);
+            (void)nice_result;
+        }
 #endif
 
         std::string encoder_name;

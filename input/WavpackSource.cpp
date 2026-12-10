@@ -247,7 +247,7 @@ size_t WavpackSource::readSamples32(void *buffer, size_t nsamples)
     int32_t *bp = static_cast<int32_t *>(buffer);
     int rc = m_module.UnpackSamples(m_wpc.get(), bp, nsamples);
     if (rc && shifts) {
-        const size_t count = rc * m_asbd.mChannelsPerFrame;
+        const size_t count = static_cast<size_t>(rc) * m_asbd.mChannelsPerFrame;
         /* align to MSB side */
         for (size_t i = 0; i < count; ++i)
             bp[i] <<= shifts; 
@@ -262,8 +262,8 @@ size_t WavpackSource::readSamples16(void *buffer, size_t nsamples)
         m_pivot.resize(nbytes);
     int32_t *bp = reinterpret_cast<int32_t *>(&m_pivot[0]);
     int rc = m_module.UnpackSamples(m_wpc.get(), bp, nsamples);
-    nbytes = rc * m_asbd.mChannelsPerFrame * 4;
-    const size_t count = rc * m_asbd.mChannelsPerFrame;
+    nbytes = static_cast<size_t>(rc) * m_asbd.mChannelsPerFrame * 4;
+    const size_t count = static_cast<size_t>(rc) * m_asbd.mChannelsPerFrame;
     for (size_t i = 0; i < count; ++i)
         bp[i] <<= 16;
     util::pack(bp, &nbytes, 4, 2);

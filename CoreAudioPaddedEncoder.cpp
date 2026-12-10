@@ -68,15 +68,15 @@ void CoreAudioPaddedEncoder::extrapolate0()
         ? m_num_priming + 3 * fpp - APPLE_NUM_PRIMING - nsamples
         : nsamples;
 
-    std::vector<float> buf(nsamples * nchannels);
+    std::vector<float> buf(static_cast<size_t>(nsamples) * nchannels);
     size_t n = readSamplesFull(src(), &buf[0], nsamples);
     m_buffer.reserve(nsamples + n + padding);
     if (padding > 0) {
-        std::memset(m_buffer.write_ptr(), 0, padding * bpf);
+        std::memset(m_buffer.write_ptr(), 0, static_cast<size_t>(padding) * bpf);
         m_buffer.commit(padding);
     }
     if (n < 2 * LPC_ORDER)
-        std::memset(m_buffer.write_ptr(), 0, nsamples * bpf);
+        std::memset(m_buffer.write_ptr(), 0, static_cast<size_t>(nsamples) * bpf);
     else {
         reverse_buffer(&buf[0], n, nchannels);
         extrapolate(&buf[0], n, m_buffer.write_ptr(), nsamples);
@@ -97,7 +97,7 @@ void CoreAudioPaddedEncoder::extrapolate1()
     if (count >= 2 * LPC_ORDER)
         extrapolate(m_buffer.read_ptr(), count, m_buffer.write_ptr(), fpp);
     else
-        std::memset(m_buffer.write_ptr(), 0, fpp * bpf);
+        std::memset(m_buffer.write_ptr(), 0, static_cast<size_t>(fpp) * bpf);
     m_buffer.commit(fpp);
 }
 size_t CoreAudioPaddedEncoder::readSamples0(void *buffer, size_t nsamples)

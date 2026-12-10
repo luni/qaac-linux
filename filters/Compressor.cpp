@@ -63,7 +63,7 @@ size_t Compressor::readSamples(void *buffer, size_t nsamples)
         m_buffer.commit(nr);
         if (!nr) {
             m_buffer.reserve(lookahead);
-            memset(m_buffer.write_ptr(), 0, lookahead * bpf);
+            memset(m_buffer.write_ptr(), 0, static_cast<size_t>(lookahead) * bpf);
             m_buffer.commit(lookahead);
             m_eof = true;
         }

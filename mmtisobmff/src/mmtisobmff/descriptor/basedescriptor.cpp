@@ -180,7 +180,7 @@ void CBaseDescriptor::writeBaseDescriptor(ilo::ByteBuffer& buffer,
   }
   writeUint8(buffer, position, writeByte);
 
-  for (uint8_t i = 0; i < bytesToWrite.size(); ++i) {
+  for (size_t i = 0; i < bytesToWrite.size(); ++i) {
     if (i < bytesToWrite.size() - 1) {
       bytesToWrite[i] |= 0x80;
     }

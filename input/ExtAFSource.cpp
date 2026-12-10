@@ -176,11 +176,11 @@ void ExtAFSource::seekTo(int64_t count)
     case kAudioFormatMPEG4AAC_HE_V2: npreroll = m_iasbd.mSampleRate / m_iasbd.mFramesPerPacket / 2; break;
     }
     int64_t off
-        = std::max<int64_t>(0, count - m_iasbd.mFramesPerPacket * npreroll);
+        = std::max<int64_t>(0, count - static_cast<int64_t>(m_iasbd.mFramesPerPacket) * npreroll);
     CHECKCA(ExtAudioFileSeek(m_eaf, off));
     int32_t distance = count - off;
     while (distance > 0) {
-        size_t nbytes = distance * m_asbd.mBytesPerFrame;
+        size_t nbytes = static_cast<size_t>(distance) * m_asbd.mBytesPerFrame;
         if (nbytes > m_buffer.size())
             m_buffer.resize(nbytes);
         size_t n = readSamples(&m_buffer[0], distance);

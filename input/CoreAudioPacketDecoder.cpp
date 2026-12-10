@@ -58,7 +58,7 @@ size_t CoreAudioPacketDecoder::decode(const std::vector<uint8_t> &packet, std::v
     }
     m_packet_buffer = packet;
     UInt32 npackets  = m_iasbd.mFramesPerPacket;
-    samples->resize(npackets * m_oasbd.mBytesPerFrame);
+    samples->resize(static_cast<size_t>(npackets) * m_oasbd.mBytesPerFrame);
     AudioBufferList abl;
     abl.mNumberBuffers  = 1;
     abl.mBuffers[0].mNumberChannels = m_oasbd.mChannelsPerFrame;

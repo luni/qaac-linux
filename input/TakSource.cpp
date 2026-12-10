@@ -141,7 +141,7 @@ size_t TakSource::readSamples(void *buffer, size_t nsamples)
     TRYTAK(m_module.SSD_ReadAudio(m_decoder.get(), &m_buffer[0],
                                   nsamples, &nread));
     if (nread > 0) {
-        size_t size = nread * m_block_align;
+        size_t size = static_cast<size_t>(nread) * m_block_align;
         uint8_t *bp = &m_buffer[0];
         /* convert to signed */
         if (m_asbd.mBitsPerChannel <= 8) {

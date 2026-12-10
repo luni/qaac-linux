@@ -119,7 +119,7 @@ size_t VorbisPacketDecoder::decode(const std::vector<uint8_t> &packet,
     int n;
     while ((n = m_module.synthesis_pcmout(&m_dsp, &pcm)) > 0) {
         size_t offset = samples->size();
-        samples->resize(offset + n * m_oasbd.mBytesPerFrame);
+        samples->resize(offset + static_cast<size_t>(n) * m_oasbd.mBytesPerFrame);
         float *dst = reinterpret_cast<float*>(samples->data() + offset);
         for (int i = 0; i < n; ++i)
             for (unsigned ch = 0; ch < channels; ++ch)

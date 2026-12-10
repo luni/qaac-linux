@@ -1,3 +1,4 @@
+#include <cinttypes>
 #include <cstdio>
 #include <cstring>
 #include <mmtisobmff/reader/input.h>
@@ -147,7 +148,7 @@ MMTISOBMFFSource::MMTISOBMFFSource(std::shared_ptr<IInputStream> stream)
         if (it != m_tags.end()) {
             unsigned dummy, priming, padding;
             uint64_t duration;
-            if (std::sscanf(it->second.c_str(), "%x %x %x %llx", &dummy, &priming, &padding, &duration) == 4) {
+            if (std::sscanf(it->second.c_str(), "%x %x %x %" SCNx64, &dummy, &priming, &padding, &duration) == 4) {
                 m_edits.addEntry(priming, duration);
             }
         }
@@ -207,14 +208,14 @@ void MMTISOBMFFSource::seekTo(int64_t count)
     m_currentEdit = m_edits.editForPosition(count, &offsetInEdit);
     int64_t offsetInMediaTime = m_edits.mediaOffset(m_currentEdit) + offsetInEdit;
     m_position = count;
-    m_nextPacket = std::max<int64_t>((offsetInMediaTime - getMaxFrameDependency() * m_iasbd.mFramesPerPacket) / m_iasbd.mFramesPerPacket, 0LL);
+    m_nextPacket = std::max<int64_t>((offsetInMediaTime - static_cast<int64_t>(getMaxFrameDependency()) * m_iasbd.mFramesPerPacket) / m_iasbd.mFramesPerPacket, 0LL);
     int prerollSamples = offsetInMediaTime - m_nextPacket * m_iasbd.mFramesPerPacket;
     while (prerollSamples > 0) {
         readPacket(&m_packetBuffer);
         size_t samples = m_decoder->decode(m_packetBuffer, &m_rawDecodeBuffer);
         if (samples > prerollSamples) {
             m_decodeBuffer.reserve(samples - prerollSamples);
-            memcpy(m_decodeBuffer.write_ptr(), &m_rawDecodeBuffer[prerollSamples * m_oasbd.mBytesPerFrame], (samples - prerollSamples) * m_oasbd.mBytesPerFrame);
+            memcpy(m_decodeBuffer.write_ptr(), &m_rawDecodeBuffer[static_cast<size_t>(prerollSamples) * m_oasbd.mBytesPerFrame], (samples - prerollSamples) * m_oasbd.mBytesPerFrame);
             m_decodeBuffer.commit(samples - prerollSamples);
         }
         prerollSamples -= samples;

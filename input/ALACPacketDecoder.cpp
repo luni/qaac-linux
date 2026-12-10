@@ -20,7 +20,7 @@ ALACPacketDecoder::ALACPacketDecoder(const ca::AudioStreamBasicDescription &asbd
     m_decoder = std::make_shared<ALACDecoder>();
     uint32_t bpf =
         (m_oasbd.mBitsPerChannel + 7) / 8 * m_oasbd.mChannelsPerFrame;
-    m_raw_decode_buffer.resize(bpf * asbd.mFramesPerPacket);
+    m_raw_decode_buffer.resize(static_cast<size_t>(bpf) * asbd.mFramesPerPacket);
 }
 
 size_t ALACPacketDecoder::decode(const std::vector<uint8_t> &packet, std::vector<uint8_t> *samples)
@@ -41,8 +41,8 @@ size_t ALACPacketDecoder::decode(const std::vector<uint8_t> &packet, std::vector
     }
     uint32_t bpf =
         (m_oasbd.mBitsPerChannel + 7) / 8 * m_oasbd.mChannelsPerFrame;
-    size_t nbytes = ncount * bpf;
-    samples->resize(ncount * m_oasbd.mBytesPerFrame);
+    size_t nbytes = static_cast<size_t>(ncount) * bpf;
+    samples->resize(static_cast<size_t>(ncount) * m_oasbd.mBytesPerFrame);
     util::unpack(m_raw_decode_buffer.data(), samples->data(),
                     &nbytes, bpf / m_oasbd.mChannelsPerFrame, 4);
     return ncount;

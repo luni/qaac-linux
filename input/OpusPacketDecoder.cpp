@@ -1,4 +1,5 @@
 #include "OpusPacketDecoder.h"
+#include <limits>
 #include "cautil.h"
 #include "ascutil.h"
 #include "VorbisChannelLayout.h"
@@ -99,12 +100,20 @@ void OpusPacketDecoder::setMagicCookie(const std::vector<uint8_t> &cookie)
 
 size_t OpusPacketDecoder::decode(const std::vector<uint8_t> &packet, std::vector<uint8_t> *samples)
 {
+    if (packet.size() > static_cast<size_t>(std::numeric_limits<opus_int32>::max()))
+        throw std::runtime_error("Opus packet is too large");
+    const opus_int32 packet_size = static_cast<opus_int32>(packet.size());
     if (!m_iasbd.mFramesPerPacket) {
-        m_iasbd.mFramesPerPacket = m_module.packet_get_nb_samples(packet.data(), packet.size(), 48000);
+        int frames = m_module.packet_get_nb_samples(packet.data(), packet_size, 48000);
+        if (frames < 0)
+            throw std::runtime_error(m_module.strerror(frames));
+        m_iasbd.mFramesPerPacket = frames;
     }
-    samples->resize(m_iasbd.mFramesPerPacket * m_oasbd.mBytesPerFrame);
-    int nc = m_module.multistream_decode_float(m_decoder.get(), packet.data(), packet.size(),
+    samples->resize(static_cast<size_t>(m_iasbd.mFramesPerPacket) * m_oasbd.mBytesPerFrame);
+    int nc = m_module.multistream_decode_float(m_decoder.get(), packet.data(), packet_size,
         reinterpret_cast<float*>(samples->data()), samples->size() / m_oasbd.mBytesPerFrame, 0);
-    samples->resize(nc * m_oasbd.mBytesPerFrame);
+    if (nc < 0)
+        throw std::runtime_error(m_module.strerror(nc));
+    samples->resize(static_cast<size_t>(nc) * m_oasbd.mBytesPerFrame);
     return nc;
 }
