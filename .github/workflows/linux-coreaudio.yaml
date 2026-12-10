@@ -68,6 +68,19 @@ jobs:
       - name: Run real encoder smoke tests
         run: ./test/smoke-coreaudio.sh build/qaac build/refalac build/coreaudio-probe runtime smoke-work
 
+      - name: Install Wine reference environment
+        run: |
+          if [[ "${{ matrix.arch }}" == i386 ]]; then
+            sudo dpkg --add-architecture i386
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends wine wine32:i386 wine64
+          else
+            sudo apt-get install -y --no-install-recommends wine wine64
+          fi
+
+      - name: Compare native qaac with the Wine reference
+        run: ./test/compare-wine-reference.sh "${{ matrix.arch }}" build/qaac runtime wine-reference-work
+
       - name: Package Linux binary release
         run: ./test/package-linux-release.sh "${{ matrix.arch }}" build ci-test dist
 
