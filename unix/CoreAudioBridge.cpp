@@ -9,12 +9,15 @@
 #include "CoreAudio/CoreFoundation.h"
 #include "CoreAudio/ExtAudioFile.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <string>
 #include <sys/stat.h>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -314,58 +317,274 @@ bool validate_runtime_machine(const std::string &directory, std::string *error)
     return false;
 }
 
-std::string scan_file_version(const std::string &path)
+bool checked_range(size_t size, size_t offset, size_t amount)
 {
-    static const char pattern[] = {
-        'F', 0, 'i', 0, 'l', 0, 'e', 0,
-        'V', 0, 'e', 0, 'r', 0, 's', 0,
-        'i', 0, 'o', 0, 'n', 0
-    };
+    return offset <= size && amount <= size - offset;
+}
+
+uint16_t load_u16(const std::vector<unsigned char> &data, size_t offset)
+{
+    uint16_t low = data[offset];
+    uint16_t high = data[offset + 1];
+    return static_cast<uint16_t>(low | (high << 8));
+}
+
+uint32_t load_u32(const std::vector<unsigned char> &data, size_t offset)
+{
+    return static_cast<uint32_t>(data[offset]) |
+           (static_cast<uint32_t>(data[offset + 1]) << 8) |
+           (static_cast<uint32_t>(data[offset + 2]) << 16) |
+           (static_cast<uint32_t>(data[offset + 3]) << 24);
+}
+
+bool read_file_bytes(const std::string &path, std::vector<unsigned char> *data)
+{
     FILE *file = std::fopen(path.c_str(), "rb");
     if (!file)
-        return std::string();
+        return false;
     if (std::fseek(file, 0, SEEK_END) != 0) {
         std::fclose(file);
-        return std::string();
+        return false;
     }
     long length = std::ftell(file);
     if (length <= 0 || std::fseek(file, 0, SEEK_SET) != 0) {
         std::fclose(file);
-        return std::string();
+        return false;
     }
-    unsigned char *data = static_cast<unsigned char *>(std::malloc(length));
-    if (!data) {
-        std::fclose(file);
-        return std::string();
-    }
-    size_t amount = std::fread(data, 1, length, file);
+    data->resize(static_cast<size_t>(length));
+    size_t amount = std::fread(data->data(), 1, data->size(), file);
     std::fclose(file);
-    if (!amount) {
-        std::free(data);
-        return std::string();
+    if (amount != data->size()) {
+        data->clear();
+        return false;
     }
+    return true;
+}
 
-    std::string result;
-    for (size_t i = 0; i + sizeof(pattern) < amount; ++i) {
-        if (std::memcmp(data + i, pattern, sizeof(pattern)) != 0)
-            continue;
-        size_t pos = i + sizeof(pattern);
-        size_t end = pos + 160 < amount ? pos + 160 : amount;
-        while (pos + 1 < end) {
-            if (data[pos] >= '0' && data[pos] <= '9' && data[pos + 1] == 0) {
-                while (pos + 1 < end && data[pos + 1] == 0 &&
-                       ((data[pos] >= '0' && data[pos] <= '9') || data[pos] == '.')) {
-                    result.push_back((char)data[pos]);
-                    pos += 2;
-                }
-                break;
-            }
-            pos += 2;
-        }
-        break;
+struct PeSection {
+    uint32_t virtual_size;
+    uint32_t virtual_address;
+    uint32_t raw_size;
+    uint32_t raw_offset;
+};
+
+bool parse_pe_resource_information(const std::vector<unsigned char> &data,
+                                   std::vector<PeSection> *sections,
+                                   uint32_t *resource_rva)
+{
+    if (!checked_range(data.size(), 0, 0x40) || data[0] != 'M' || data[1] != 'Z')
+        return false;
+    size_t pe_offset = load_u32(data, 0x3c);
+    if (!checked_range(data.size(), pe_offset, 24) ||
+        data[pe_offset] != 'P' || data[pe_offset + 1] != 'E' ||
+        data[pe_offset + 2] != 0 || data[pe_offset + 3] != 0)
+        return false;
+
+    size_t coff_offset = pe_offset + 4;
+    uint16_t section_count = load_u16(data, coff_offset + 2);
+    uint16_t optional_size = load_u16(data, coff_offset + 16);
+    size_t optional_offset = coff_offset + 20;
+    if (!section_count || section_count > 96 ||
+        !checked_range(data.size(), optional_offset, optional_size) ||
+        optional_size < 2)
+        return false;
+
+    uint16_t magic = load_u16(data, optional_offset);
+    size_t data_directory_offset;
+    if (magic == 0x10b)
+        data_directory_offset = 96;
+    else if (magic == 0x20b)
+        data_directory_offset = 112;
+    else
+        return false;
+    if (optional_size < data_directory_offset + 24)
+        return false;
+    size_t directory_offset = optional_offset + data_directory_offset;
+    if (!checked_range(data.size(), directory_offset, 24))
+        return false;
+    *resource_rva = load_u32(data, directory_offset + 16);
+
+    size_t section_table = optional_offset + optional_size;
+    sections->clear();
+    for (uint16_t i = 0; i < section_count; ++i) {
+        size_t offset = section_table + static_cast<size_t>(i) * 40;
+        if (!checked_range(data.size(), offset, 40))
+            return false;
+        PeSection section = {
+            load_u32(data, offset + 8),
+            load_u32(data, offset + 12),
+            load_u32(data, offset + 16),
+            load_u32(data, offset + 20)
+        };
+        sections->push_back(section);
     }
-    std::free(data);
-    return result;
+    return true;
+}
+
+bool rva_to_file_offset(const std::vector<PeSection> &sections,
+                        size_t file_size, uint32_t rva, size_t *offset)
+{
+    for (size_t i = 0; i < sections.size(); ++i) {
+        const PeSection &section = sections[i];
+        uint32_t span = section.virtual_size > section.raw_size ?
+                        section.virtual_size : section.raw_size;
+        uint64_t end = static_cast<uint64_t>(section.virtual_address) + span;
+        if (rva < section.virtual_address || rva >= end)
+            continue;
+        uint32_t delta = rva - section.virtual_address;
+        if (delta >= section.raw_size)
+            return false;
+        uint64_t file_offset = static_cast<uint64_t>(section.raw_offset) + delta;
+        if (file_offset >= file_size)
+            return false;
+        *offset = static_cast<size_t>(file_offset);
+        return true;
+    }
+    return false;
+}
+
+bool read_resource_entries(const std::vector<unsigned char> &data,
+                           size_t resource_file_offset,
+                           uint32_t directory_offset,
+                           std::vector<std::pair<uint32_t, uint32_t> > *entries)
+{
+    uint64_t combined_offset = static_cast<uint64_t>(resource_file_offset) +
+                               directory_offset;
+    if (combined_offset >= data.size())
+        return false;
+    size_t offset = static_cast<size_t>(combined_offset);
+    if (!checked_range(data.size(), offset, 16))
+        return false;
+    uint16_t named_count = load_u16(data, offset + 12);
+    uint16_t id_count = load_u16(data, offset + 14);
+    size_t count = static_cast<size_t>(named_count) + id_count;
+    if (count > 4096 || !checked_range(data.size(), offset + 16, count * 8))
+        return false;
+
+    entries->clear();
+    for (size_t i = 0; i < count; ++i) {
+        size_t entry_offset = offset + 16 + i * 8;
+        entries->push_back(std::make_pair(load_u32(data, entry_offset),
+                                          load_u32(data, entry_offset + 4)));
+    }
+    return true;
+}
+
+bool find_resource_id(const std::vector<unsigned char> &data,
+                      size_t resource_file_offset,
+                      uint32_t directory_offset, uint32_t id,
+                      uint32_t *target)
+{
+    std::vector<std::pair<uint32_t, uint32_t> > entries;
+    if (!read_resource_entries(data, resource_file_offset, directory_offset,
+                               &entries))
+        return false;
+    for (size_t i = 0; i < entries.size(); ++i) {
+        uint32_t name = entries[i].first;
+        if (!(name & 0x80000000U) && (name & 0x7fffffffU) == id) {
+            *target = entries[i].second;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool find_resource_language(const std::vector<unsigned char> &data,
+                            size_t resource_file_offset,
+                            uint32_t directory_offset,
+                            uint32_t *target)
+{
+    static const uint32_t english_us = 0x0409;
+    std::vector<std::pair<uint32_t, uint32_t> > entries;
+    if (!read_resource_entries(data, resource_file_offset, directory_offset,
+                               &entries) || entries.empty())
+        return false;
+
+    uint32_t first = entries[0].second;
+    uint32_t neutral = 0;
+    bool have_neutral = false;
+    for (size_t i = 0; i < entries.size(); ++i) {
+        uint32_t name = entries[i].first;
+        if (name & 0x80000000U)
+            continue;
+        uint32_t language = name & 0x7fffffffU;
+        if (language == english_us) {
+            *target = entries[i].second;
+            return true;
+        }
+        if (!language) {
+            neutral = entries[i].second;
+            have_neutral = true;
+        }
+    }
+    *target = have_neutral ? neutral : first;
+    return true;
+}
+
+std::string scan_file_version(const std::string &path)
+{
+    static const uint32_t resource_type_version = 16;
+    static const uint32_t version_info_id = 1;
+    std::vector<unsigned char> data;
+    std::vector<PeSection> sections;
+    uint32_t resource_rva = 0;
+    if (!read_file_bytes(path, &data) ||
+        !parse_pe_resource_information(data, &sections, &resource_rva) ||
+        !resource_rva)
+        return std::string();
+
+    size_t resource_file_offset = 0;
+    if (!rva_to_file_offset(sections, data.size(), resource_rva,
+                            &resource_file_offset))
+        return std::string();
+
+    uint32_t type_target = 0;
+    uint32_t name_target = 0;
+    uint32_t language_target = 0;
+    if (!find_resource_id(data, resource_file_offset, 0,
+                          resource_type_version, &type_target) ||
+        !(type_target & 0x80000000U) ||
+        !find_resource_id(data, resource_file_offset,
+                          type_target & 0x7fffffffU,
+                          version_info_id, &name_target) ||
+        !(name_target & 0x80000000U) ||
+        !find_resource_language(data, resource_file_offset,
+                                name_target & 0x7fffffffU,
+                                &language_target) ||
+        (language_target & 0x80000000U))
+        return std::string();
+
+    uint32_t data_entry_offset = language_target & 0x7fffffffU;
+    uint64_t combined_entry_offset =
+        static_cast<uint64_t>(resource_file_offset) + data_entry_offset;
+    if (combined_entry_offset >= data.size())
+        return std::string();
+    size_t data_entry = static_cast<size_t>(combined_entry_offset);
+    if (!checked_range(data.size(), data_entry, 16))
+        return std::string();
+    uint32_t version_rva = load_u32(data, data_entry);
+    uint32_t version_size = load_u32(data, data_entry + 4);
+    size_t version_offset = 0;
+    if (!rva_to_file_offset(sections, data.size(), version_rva,
+                            &version_offset) ||
+        !checked_range(data.size(), version_offset, version_size) ||
+        version_size < 52)
+        return std::string();
+
+    size_t scan_end = version_offset + version_size;
+    for (size_t offset = version_offset;
+         offset <= scan_end - 52; ++offset) {
+        if (load_u32(data, offset) != 0xfeef04bdU)
+            continue;
+        uint32_t version_ms = load_u32(data, offset + 8);
+        uint32_t version_ls = load_u32(data, offset + 12);
+        char result[64];
+        std::snprintf(result, sizeof result, "%u.%u.%u.%u",
+                      version_ms >> 16, version_ms & 0xffff,
+                      version_ls >> 16, version_ls & 0xffff);
+        return result;
+    }
+    return std::string();
 }
 
 void set_error(std::string *error, const std::string &value)
