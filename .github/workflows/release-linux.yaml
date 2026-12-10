@@ -91,6 +91,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Require an annotated tag
         run: |
@@ -141,33 +143,8 @@ jobs:
           sha256sum -- *.tar.gz > SHA256SUMS
           cat SHA256SUMS
 
-      - name: Write release notes
-        run: |
-          cat > release-notes.md <<EOF
-          ## qaac-linux ${GITHUB_REF_NAME}
-
-          Native Linux x86 builds of qaac, refalac, and coreaudio-probe.
-
-          ### Assets
-
-          - \`qaac-linux-${GITHUB_REF_NAME}-linux-x86_64.tar.gz\`: 64-bit x86 Linux binaries
-          - \`qaac-linux-${GITHUB_REF_NAME}-linux-i386.tar.gz\`: 32-bit x86 Linux binaries
-          - \`qaac-linux-${GITHUB_REF_NAME}-source.tar.gz\`: corresponding source, including the loadlibrary submodule
-          - \`SHA256SUMS\`: SHA-256 checksums for the release archives
-
-          The binary packages do not contain Apple's proprietary CoreAudio DLLs or
-          the Microsoft runtime DLLs. qaac requires those runtime files at runtime;
-          obtain them separately as described in the included README.md. refalac
-          does not require the CoreAudio runtime.
-
-          Both binary archives are built and smoke-tested on Ubuntu 24.04 with real
-          AAC-LC, HE-AAC, and ALAC encodes before publication. They are also
-          compared against the corresponding upstream Windows qaac executables
-          hosted by Wine; the controlled AAC-LC elementary streams must be
-          byte-identical, and HE-AAC decoded output must closely match the
-          reference. The 32-bit package requires a host capable of running i386
-          Linux executables.
-          EOF
+      - name: Generate release notes
+        run: ./test/generate-release-notes.sh "$GITHUB_REF_NAME" release-notes.md
 
       - name: Create GitHub release
         env:
