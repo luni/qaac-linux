@@ -1,6 +1,7 @@
 #ifndef AudioFileX_H
 #define AudioFileX_H
 
+#include "CoreAudio/CallingConvention.h"
 #ifdef __APPLE__
 #include <AudioToolbox/AudioToolbox.h>
 #else

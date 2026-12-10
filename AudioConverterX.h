@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "CoreAudio/CallingConvention.h"
 #ifdef __APPLE__
 #include <CoreServices/CoreServices.h>
 #include <AudioToolbox/AudioToolbox.h>

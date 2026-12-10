@@ -1,6 +1,7 @@
 #ifndef ExtAudioFileX_H
 #define ExtAudioFileX_H
 
+#include "CoreAudio/CallingConvention.h"
 #ifdef __APPLE__
 #include <CoreServices/CoreServices.h>
 #include <AudioToolbox/AudioToolbox.h>

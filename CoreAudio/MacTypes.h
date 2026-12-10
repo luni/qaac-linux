@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "CallingConvention.h"
+
 typedef unsigned char      UInt8;
 typedef signed char        SInt8;
 typedef unsigned short     UInt16;
@@ -13,12 +15,6 @@ typedef signed int         SInt32;
 #define COREAUDIO_ABI_ALIGN8
 #else
 #define COREAUDIO_ABI_ALIGN8 __attribute__((aligned(8)))
-#endif
-
-#if defined(__x86_64__) && defined(__linux__)
-#define COREAUDIO_WINDOWS_CALL __attribute__((ms_abi))
-#else
-#define COREAUDIO_WINDOWS_CALL
 #endif
 
 typedef int64_t            SInt64 COREAUDIO_ABI_ALIGN8;
