@@ -24,13 +24,7 @@ git rev-parse -q --verify "refs/tags/$current_tag" >/dev/null || \
     die "tag not found locally: $current_tag"
 
 current_commit=$(git rev-parse "$current_tag^{commit}")
-previous_tag=''
-while read -r tag; do
-    if [[ "$tag" != "$current_tag" ]]; then
-        previous_tag=$tag
-        break
-    fi
-done < <(git tag --list 'v*' --sort=-version:refname)
+previous_tag=$(git describe --tags --match 'v*' --abbrev=0 "$current_commit^" 2>/dev/null || true)
 
 {
     printf '## qaac-linux %s\n\n' "$current_tag"
