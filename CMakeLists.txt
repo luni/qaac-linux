@@ -590,6 +590,7 @@ if(QAAC_UNIX_COREAUDIO)
 
     add_executable(coreaudio-probe
         unix/coreaudio_probe.cpp
+        unix/CoreAudioRuntime.cpp
         unix/PELoader.c
         $<TARGET_OBJECTS:coreaudio_peloader>
     )
@@ -643,6 +644,7 @@ if(QAAC_UNIX_COREAUDIO)
     target_include_directories(qaac PRIVATE loadlibrary loadlibrary/include)
     target_sources(qaac PRIVATE
         unix/CoreAudioBridge.cpp
+        unix/CoreAudioRuntime.cpp
         unix/PELoader.c
         $<TARGET_OBJECTS:coreaudio_peloader>
     )

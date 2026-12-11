@@ -64,6 +64,18 @@ work_dir=$(cd -- "$work_dir" && pwd -P)
 log "running CoreAudio probe"
 "$probe_bin" "$runtime_dir" >"$work_dir/probe.log" 2>&1
 
+log "running CoreAudio probe with a nested runtime layout"
+if [[ -f "$runtime_dir/ucrtbase.dll" ]]; then
+    nested_name=QTfiles64
+else
+    nested_name=QTfiles
+fi
+nested_root="$work_dir/nested-runtime"
+mkdir -p -- "$nested_root/$nested_name"
+cp -a -- "$runtime_dir/." "$nested_root/$nested_name/"
+"$probe_bin" "$nested_root" >"$work_dir/probe-nested.log" 2>&1
+QAAC_COREAUDIO_DIR="$nested_root" "$probe_bin" >"$work_dir/probe-nested-env.log" 2>&1
+
 log "checking qaac runtime initialization"
 QAAC_COREAUDIO_DIR="$runtime_dir" "$qaac_bin" --check >"$work_dir/check.log" 2>&1
 grep -q 'CoreAudioToolbox' "$work_dir/check.log" || \

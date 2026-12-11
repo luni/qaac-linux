@@ -1,3 +1,4 @@
+#include "CoreAudioRuntime.h"
 #include "PELoader.h"
 
 #include "CoreAudio/AudioComponent.h"
@@ -5,8 +6,8 @@
 #include "CoreAudio/CoreFoundation.h"
 
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
+#include <string>
 
 template <typename T>
 static T function_pointer(void *p)
@@ -21,9 +22,16 @@ static T function_pointer(void *p)
 
 int main(int argc, char **argv)
 {
-    const char *directory = argc > 1 ? argv[1] : getenv("QAAC_COREAUDIO_DIR");
-    if (!directory) {
-        std::fprintf(stderr, "usage: %s DLL_DIRECTORY\n", argv[0]);
+    if (argc > 2) {
+        std::fprintf(stderr, "usage: %s [DLL_DIRECTORY]\n", argv[0]);
+        return 2;
+    }
+
+    const char *requested_directory = argc == 2 ? argv[1] : nullptr;
+    std::string directory = coreaudio_unix::find_runtime_directory(requested_directory);
+    if (directory.empty()) {
+        std::fprintf(stderr,
+                     "CoreAudioToolbox.dll not found; pass DLL_DIRECTORY or set QAAC_COREAUDIO_DIR\n");
         return 2;
     }
 
@@ -62,7 +70,7 @@ int main(int argc, char **argv)
         std::fprintf(stderr, "out of memory\n");
         return 1;
     }
-    if (!qaac_pe_loader_load(loader, directory, module_names,
+    if (!qaac_pe_loader_load(loader, directory.c_str(), module_names,
                              sizeof(module_names) / sizeof(module_names[0]),
                              error, sizeof error)) {
         std::fprintf(stderr, "load failed: %s\n", error);
